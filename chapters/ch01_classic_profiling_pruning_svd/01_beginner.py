@@ -1,18 +1,26 @@
-"""Ch01 Beginner: 비구조적 L1 프루닝과 Truncated SVD 압축 기초."""
+"""Ch01 Beginner: 오프라인 가중치 기반 비구조적 L1 프루닝과 Truncated SVD 압축 기초."""
 
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 import numpy as np
 
 from shared.env_config import print_report, seed_everything
+from shared.lecture_data import load_model_weights
 
 
 def run_beginner() -> dict:
     seed_everything(42)
-    m, n, rank = 32, 32, 8
-    u_true = np.random.randn(m, rank)
-    v_true = np.random.randn(rank, n)
-    w = u_true @ v_true + 0.05 * np.random.randn(m, n)
+    weights = load_model_weights()
+    w = weights["fc_lowrank_w"][:32, :32].astype(np.float64)
+    m, n = w.shape
+    rank = 8
 
     # 1) 비구조적 L1 프루닝 (하위 50% 제거)
     thresh = np.quantile(np.abs(w), 0.5)
@@ -29,6 +37,7 @@ def run_beginner() -> dict:
 
     return {
         "mode": "beginner",
+        "data_source": "data/models/conv_mlp_weights.npz",
         "l1_sparsity": round(sparsity, 4),
         "l1_rel_error": round(prune_err, 4),
         "svd_compression_ratio": round(svd_compression, 4),

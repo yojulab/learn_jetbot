@@ -1,0 +1,172 @@
+{
+  "seed": 42,
+  "service_time_ms": 22.0,
+  "sync_inter_arrival_ms": 10.0,
+  "requests": [
+    {
+      "request_id": "req-000",
+      "arrival_ms": 5.106,
+      "input_dim": 64,
+      "priority": "high"
+    },
+    {
+      "request_id": "req-001",
+      "arrival_ms": 8.543,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-002",
+      "arrival_ms": 12.49,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-003",
+      "arrival_ms": 14.981,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-004",
+      "arrival_ms": 25.015,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-005",
+      "arrival_ms": 45.525,
+      "input_dim": 64,
+      "priority": "high"
+    },
+    {
+      "request_id": "req-006",
+      "arrival_ms": 62.988,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-007",
+      "arrival_ms": 70.016,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-008",
+      "arrival_ms": 74.409,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-009",
+      "arrival_ms": 75.676,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-010",
+      "arrival_ms": 88.016,
+      "input_dim": 64,
+      "priority": "high"
+    },
+    {
+      "request_id": "req-011",
+      "arrival_ms": 88.305,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-012",
+      "arrival_ms": 93.902,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-013",
+      "arrival_ms": 97.889,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-014",
+      "arrival_ms": 100.023,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-015",
+      "arrival_ms": 102.3,
+      "input_dim": 64,
+      "priority": "high"
+    },
+    {
+      "request_id": "req-016",
+      "arrival_ms": 107.515,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-017",
+      "arrival_ms": 108.067,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-018",
+      "arrival_ms": 126.28,
+      "input_dim": 64,
+      "priority": "normal"
+    },
+    {
+      "request_id": "req-019",
+      "arrival_ms": 141.91,
+      "input_dim": 64,
+      "priority": "normal"
+    }
+  ],
+  "layer_sensitivities": {
+    "stem_conv": 0.28,
+    "block1_dw": 0.06,
+    "block2_pw": 0.09,
+    "block3_res": 0.12,
+    "head_fc": 0.31
+  },
+  "backbone_candidates": [
+    {
+      "name": "resnet50_fp32",
+      "latency_ms": 28.5,
+      "accuracy": 0.768,
+      "params_m": 25.6
+    },
+    {
+      "name": "resnet18_fp16",
+      "latency_ms": 9.4,
+      "accuracy": 0.712,
+      "params_m": 11.7
+    },
+    {
+      "name": "mobilenet_v3_small",
+      "latency_ms": 4.2,
+      "accuracy": 0.678,
+      "params_m": 2.5
+    },
+    {
+      "name": "efficientnet_b0_int8",
+      "latency_ms": 6.1,
+      "accuracy": 0.742,
+      "params_m": 5.3
+    },
+    {
+      "name": "shufflenet_v2_x1",
+      "latency_ms": 4.8,
+      "accuracy": 0.672,
+      "params_m": 2.3
+    },
+    {
+      "name": "convnext_tiny_fp16",
+      "latency_ms": 14.2,
+      "accuracy": 0.781,
+      "params_m": 28.6
+    }
+  ]
+}

@@ -1,10 +1,18 @@
-"""Ch03 Beginner: Temperature Softmax KL-Divergence 지식 증류 손실."""
+"""Ch03 Beginner: 오프라인 Teacher/Student 로짓 기반 Temperature Softmax KL-Divergence 지식 증류 손실."""
 
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 import numpy as np
 
 from shared.env_config import print_report
+from shared.lecture_data import load_model_weights
 
 
 def softmax(logits: np.ndarray, temp: float = 1.0) -> np.ndarray:
@@ -22,15 +30,17 @@ def kd_kl_loss(student_logits: np.ndarray, teacher_logits: np.ndarray, temp: flo
 
 
 def run_beginner() -> dict:
-    teacher = np.array([[4.0, 2.0, 0.5, -1.0], [1.0, 3.5, 1.2, -0.5]], dtype=np.float64)
-    student_init = np.array([[0.5, 0.4, 0.3, 0.2], [0.2, 0.1, 0.5, 0.4]], dtype=np.float64)
-    student_aligned = teacher * 0.9 + 0.05
+    weights = load_model_weights()
+    teacher = weights["teacher_logits"]
+    student_init = weights["student_init_logits"]
+    student_aligned = weights["student_aligned_logits"]
 
     loss_before = kd_kl_loss(student_init, teacher, temp=3.0)
     loss_after = kd_kl_loss(student_aligned, teacher, temp=3.0)
 
     return {
         "mode": "beginner",
+        "data_source": "data/models/conv_mlp_weights.npz",
         "kd_loss_before": round(loss_before, 4),
         "kd_loss_after": round(loss_after, 4),
         "improved": bool(loss_after < loss_before),

@@ -4,3 +4,4 @@
 **/*.swp
 **/*.engine
 **/*.tflite
+data/outputs/

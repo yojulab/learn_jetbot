@@ -1,10 +1,18 @@
-"""Ch02 Beginner: FP32 -> INT8 Symmetric 양자화/역양자화 & SQNR 측정."""
+"""Ch02 Beginner: 오프라인 활성값 FP32 -> INT8 Symmetric 양자화/역양자화 & SQNR 측정."""
 
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 import numpy as np
 
 from shared.env_config import print_report, seed_everything
+from shared.lecture_data import load_calibration_batches
 
 
 def sqnr_db(orig: np.ndarray, recon: np.ndarray) -> float:
@@ -17,13 +25,15 @@ def sqnr_db(orig: np.ndarray, recon: np.ndarray) -> float:
 
 def run_beginner() -> dict:
     seed_everything(42)
-    x = np.random.normal(0.0, 1.5, size=(1024,)).astype(np.float32)
+    calib = load_calibration_batches()
+    x = calib["act_normal"].astype(np.float32)
     scale = max(float(np.max(np.abs(x))) / 127.0, 1e-8)
     q = np.clip(np.round(x / scale), -127, 127).astype(np.int8)
     x_deq = q.astype(np.float32) * scale
 
     return {
         "mode": "beginner",
+        "data_source": "data/calib/activation_batches.npz",
         "scale": round(scale, 6),
         "sqnr_db": round(sqnr_db(x, x_deq), 2),
         "max_abs_err": round(float(np.max(np.abs(x - x_deq))), 6),

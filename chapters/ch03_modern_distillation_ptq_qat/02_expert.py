@@ -1,11 +1,20 @@
-"""Ch03 Expert: KD(로짓+Feature 정렬), PTQ 보정(MinMax/Percentile/KL), STE QAT 및 혼합 정밀도."""
+"""Ch03 Expert: KD(로짓+Feature 정렬), 백본 Pareto 선택기, PTQ(MinMax/Percentile/KL), STE QAT & 혼합 정밀도."""
 
 from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+_REPO_ROOT = Path(__file__).resolve().parents[2]
+if str(_REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(_REPO_ROOT))
 
 import numpy as np
 from pydantic import BaseModel, Field
 
 from shared.env_config import measure_latency, print_report, seed_everything
+from shared.lecture_data import OUTPUT_DIR, load_calibration_batches, load_model_weights, load_serving_arrivals
 
 
 class OptimizationConfig(BaseModel):
@@ -13,6 +22,7 @@ class OptimizationConfig(BaseModel):
     feature_weight: float = Field(default=0.5, ge=0.0, le=5.0)
     calibration_percentile: float = Field(default=99.5, gt=90.0, lt=100.0)
     sensitivity_threshold: float = Field(default=0.15, gt=0.0)
+    latency_budget_ms: float = Field(default=10.0, gt=0.0)
     seed: int = Field(default=42)
 
 
@@ -55,7 +65,6 @@ def kl_calibrate_clip(x: np.ndarray, num_candidates: int = 12) -> float:
         kl = float(np.sum(p * np.log(p / q)))
         if kl < best_kl:
             best_kl, best_clip = kl, cand
-    # fallback guard for degenerate histograms
     if best_clip <= 0.0:
         return float(np.max(centers))
     return best_clip
@@ -73,6 +82,27 @@ def ste_qat_step(w: np.ndarray, target: np.ndarray, lr: float = 0.2) -> tuple[np
     return w_next, loss_before, loss_after
 
 
+def select_pareto_backbones(candidates: list[dict], latency_budget_ms: float) -> dict:
+    """(지연시간 최소화, 정확도 최대화) 기준 Pareto Frontier 및 예산 내 최적 백본 선택."""
+    frontier: list[dict] = []
+    for c in candidates:
+        dominated = any(
+            (o["latency_ms"] <= c["latency_ms"] and o["accuracy"] >= c["accuracy"])
+            and (o["latency_ms"] < c["latency_ms"] or o["accuracy"] > c["accuracy"])
+            for o in candidates
+        )
+        if not dominated:
+            frontier.append(c)
+    frontier.sort(key=lambda x: x["latency_ms"])
+    within_budget = [c for c in frontier if c["latency_ms"] <= latency_budget_ms]
+    recommended = max(within_budget, key=lambda x: x["accuracy"]) if within_budget else frontier[0]
+    return {
+        "latency_budget_ms": latency_budget_ms,
+        "frontier_names": [c["name"] for c in frontier],
+        "recommended": recommended,
+    }
+
+
 def allocate_mixed_precision(sensitivities: dict[str, float], threshold: float) -> dict:
     """민감도가 임계값 이상인 레이어를 FP16, 나머지를 INT8로 할당합니다."""
     plan = {name: ("FP16" if sens >= threshold else "INT8") for name, sens in sensitivities.items()}
@@ -85,12 +115,16 @@ def run_expert(config: OptimizationConfig | None = None) -> dict:
     cfg = config or OptimizationConfig()
     seed_everything(cfg.seed)
 
+    weights = load_model_weights()
+    calib = load_calibration_batches()
+    workload = load_serving_arrivals()
+
     with measure_latency("ch03_kd_ptq_qat") as timer:
         # 1) KD: Temperature Softmax KL-Div + 중간 Feature MSE 정렬
-        teacher_logits = np.random.normal(0.0, 2.5, size=(16, 6))
-        student_logits = teacher_logits * 0.4 + np.random.normal(0.0, 0.8, size=(16, 6))
-        t_feat = np.random.randn(16, 12)
-        s_feat = t_feat + np.random.normal(0.0, 0.5, size=(16, 12))
+        teacher_logits = weights["teacher_logits"]
+        student_logits = weights["student_init_logits"]
+        t_feat = weights["teacher_features"]
+        s_feat = weights["student_features"]
 
         p_t = np.clip(softmax(teacher_logits, cfg.temperature), 1e-12, 1.0)
         p_s = np.clip(softmax(student_logits, cfg.temperature), 1e-12, 1.0)
@@ -98,9 +132,11 @@ def run_expert(config: OptimizationConfig | None = None) -> dict:
         feat_mse = float(np.mean((t_feat - s_feat) ** 2))
         total_kd_loss = kl_loss + cfg.feature_weight * feat_mse
 
-        # 2) 이상치가 포함된 활성값에서 PTQ 보정 기법 비교 (MinMax vs Percentile vs KL)
-        x = np.random.normal(0.0, 1.0, size=(4000,))
-        x[:10] = 28.0  # 극단적 이상치 주입
+        # 2) 경량 백본 Pareto 선택기
+        pareto = select_pareto_backbones(workload["backbone_candidates"], cfg.latency_budget_ms)
+
+        # 3) 이상치 채널이 포함된 활성값 보정 텐서에서 PTQ 비교 (MinMax vs Percentile vs KL)
+        x = calib["act_outliers"].astype(np.float64).ravel()
         clip_minmax = float(np.max(np.abs(x)))
         clip_pct = float(np.percentile(np.abs(x), cfg.calibration_percentile))
         clip_kl = kl_calibrate_clip(x)
@@ -109,9 +145,9 @@ def run_expert(config: OptimizationConfig | None = None) -> dict:
         sqnr_pct = sqnr_db(x, fake_quant_symmetric(x, clip_pct))
         sqnr_kl = sqnr_db(x, fake_quant_symmetric(x, clip_kl))
 
-        # 3) STE QAT 10-step 최적화
-        w = np.random.randn(64)
-        target = w + np.random.normal(0.0, 0.3, size=(64,))
+        # 4) STE QAT 10-step 최적화
+        w = weights["qat_w"].copy()
+        target = weights["qat_target"]
         loss_start = None
         loss_end = 0.0
         for step in range(10):
@@ -120,13 +156,20 @@ def run_expert(config: OptimizationConfig | None = None) -> dict:
                 loss_start = lb
             loss_end = la
 
-        # 4) 민감도 기반 혼합 정밀도 할당
-        sens = {"stem_conv": 0.28, "block1": 0.06, "block2": 0.09, "block3": 0.12, "head_fc": 0.31}
-        mp = allocate_mixed_precision(sens, cfg.sensitivity_threshold)
+        # 5) 민감도 기반 혼합 정밀도 할당
+        mp = allocate_mixed_precision(workload["layer_sensitivities"], cfg.sensitivity_threshold)
 
-    return {
+    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    out_path = OUTPUT_DIR / "ch03_quant_allocation.json"
+    result = {
         "mode": "expert",
+        "data_sources": [
+            "data/models/conv_mlp_weights.npz",
+            "data/calib/activation_batches.npz",
+            "data/workloads/serving_arrivals.json",
+        ],
         "kd": {"kl_loss": round(kl_loss, 4), "feat_mse": round(feat_mse, 4), "total_loss": round(total_kd_loss, 4)},
+        "pareto_backbone": pareto,
         "ptq_sqnr_db": {
             "minmax": round(sqnr_minmax, 2),
             "percentile": round(sqnr_pct, 2),
@@ -134,8 +177,11 @@ def run_expert(config: OptimizationConfig | None = None) -> dict:
         },
         "qat_ste": {"loss_start": round(float(loss_start or 0.0), 5), "loss_end": round(float(loss_end), 5)},
         "mixed_precision": mp,
+        "output_path": str(out_path.relative_to(_REPO_ROOT)),
         "elapsed_ms": timer["elapsed_ms"],
     }
+    out_path.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    return result
 
 
 if __name__ == "__main__":
