@@ -1,0 +1,162 @@
+"""Book 4 (learn_optimization_mlops) Definition of Done (DoD) 자동 검증 테스트."""
+
+from __future__ import annotations
+
+import importlib.util
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+CHAPTERS_DIR = REPO_ROOT / "chapters"
+DOCS_DIR = REPO_ROOT / "docs"
+LINK_RE = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+MERMAID_BLOCK_RE = re.compile(r"```mermaid\s*(.*?)```", re.DOTALL)
+
+
+def _load_module(rel_path: str, name: str):
+    spec = importlib.util.spec_from_file_location(name, REPO_ROOT / rel_path)
+    assert spec and spec.loader
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def test_l1_intro_notebooks_one_to_one() -> None:
+    """모든 L1_intro/*.py에 대응하는 .ipynb가 1:1 존재하고 L2/L3에는 .ipynb가 없어야 합니다."""
+    l1_scripts = sorted(CHAPTERS_DIR.glob("ch*/L1_intro/*.py"))
+    assert len(l1_scripts) == 14, f"Expected 14 L1_intro scripts, found {len(l1_scripts)}"
+    for py_path in l1_scripts:
+        assert py_path.with_suffix(".ipynb").exists(), f"Missing Jupytext notebook: {py_path}"
+
+    for level in ("L2_practice", "L3_advanced"):
+        unexpected = list(CHAPTERS_DIR.glob(f"ch*/{level}/*.ipynb"))
+        assert not unexpected, f"Unexpected notebooks inside {level}: {unexpected}"
+
+
+def test_all_chapter_and_subchapter_readmes_have_diagrams_and_tables() -> None:
+    """허브·모든 챕터·모든 하위 챕터 README가 Mermaid 다이어그램과 표를 포함하는지 검증합니다."""
+    required_readmes = [
+        REPO_ROOT / "README.md",
+        CHAPTERS_DIR / "README.md",
+        DOCS_DIR / "README.md",
+        REPO_ROOT / "shared" / "README.md",
+        REPO_ROOT / "data" / "README.md",
+        REPO_ROOT / "etc" / "README.md",
+    ]
+    for ch_dir in sorted(CHAPTERS_DIR.glob("ch*")):
+        if not ch_dir.is_dir():
+            continue
+        required_readmes.append(ch_dir / "README.md")
+        for sub_dir in sorted(ch_dir.iterdir()):
+            if sub_dir.is_dir() and sub_dir.name.startswith("L"):
+                required_readmes.append(sub_dir / "README.md")
+
+    errors: list[str] = []
+    for path in required_readmes:
+        if not path.exists():
+            errors.append(f"MISSING: {path.relative_to(REPO_ROOT)}")
+            continue
+        text = path.read_text(encoding="utf-8")
+        blocks = MERMAID_BLOCK_RE.findall(text)
+        if not blocks:
+            errors.append(f"NO MERMAID: {path.relative_to(REPO_ROOT)}")
+        for blk in blocks:
+            if "<br" in blk.lower() or "<b>" in blk.lower():
+                errors.append(f"HTML IN MERMAID: {path.relative_to(REPO_ROOT)}")
+        if "| :---" not in text and "| :---:" not in text and "|---" not in text:
+            errors.append(f"NO TABLE: {path.relative_to(REPO_ROOT)}")
+
+    assert not errors, "README diagram/table check failed:\n" + "\n".join(errors)
+
+
+def test_docs_and_readme_no_broken_relative_links() -> None:
+    """핵심 Markdown 문서 내 깨진 내부 상대 경로 링크가 0건인지 검증합니다."""
+    md_files = [
+        REPO_ROOT / "README.md",
+        REPO_ROOT / "data" / "README.md",
+        REPO_ROOT / "etc" / "README.md",
+        REPO_ROOT / "shared" / "README.md",
+        *sorted(DOCS_DIR.glob("*.md")),
+        *sorted(CHAPTERS_DIR.rglob("*.md")),
+    ]
+    md_files = [p for p in md_files if p.exists()]
+    broken: list[str] = []
+    for md_path in md_files:
+        text = md_path.read_text(encoding="utf-8")
+        for match in LINK_RE.finditer(text):
+            target = match.group(1).strip()
+            if target.startswith(("http://", "https://", "mailto:", "#")):
+                continue
+            target_no_anchor = target.split("#", 1)[0]
+            if not target_no_anchor:
+                continue
+            if not (md_path.parent / target_no_anchor).resolve().exists():
+                broken.append(f"{md_path.relative_to(REPO_ROOT)} -> {target}")
+
+    assert not broken, "Broken relative links found:\n" + "\n".join(broken)
+
+
+def test_fastapi_serving_endpoints() -> None:
+    """Ch.6 FastAPI /health 및 /predict 엔드포인트와 드리프트 로깅 미들웨어를 검증합니다."""
+    hello_mod = _load_module(
+        "chapters/ch06_fastapi_docker_serving/L1_intro/01_fastapi_hello_infer.py",
+        "book4_hello_infer",
+    )
+    with TestClient(hello_mod.app) as client:
+        assert client.get("/health").status_code == 200
+        resp = client.post("/predict", json={"values": [0.1, 0.2, 0.3, 0.4]})
+        assert resp.status_code == 200
+        assert "predicted_class" in resp.json()
+
+    srv_mod = _load_module(
+        "chapters/ch06_fastapi_docker_serving/L2_practice/onnx_fastapi_server.py",
+        "book4_onnx_server",
+    )
+    with TestClient(srv_mod.app) as client:
+        assert client.get("/health").status_code == 200
+        resp = client.post("/predict", json={"features": [0.1] * (3 * 32 * 32)})
+        assert resp.status_code == 200
+        assert "x-inference-ms" in {k.lower() for k in resp.headers.keys()}
+
+    drift_mod = _load_module(
+        "chapters/ch06_fastapi_docker_serving/L3_advanced/drift_alert_middleware.py",
+        "book4_drift_mw",
+    )
+    with TestClient(drift_mod.app) as client:
+        assert client.get("/health").status_code == 200
+        resp = client.post("/predict", json={"features": [0.0] * (3 * 32 * 32)})
+        assert resp.status_code == 200
+        assert "confidence" in resp.json()
+
+
+def test_cpu_fallback_smoke_all_chapters() -> None:
+    """CUDA 없는 CPU 환경에서도 Ch.1~Ch.6 스크립트가 정상 스모크 실행되는지 검증합니다."""
+    scripts = [
+        "chapters/ch01_env_mlflow_setup/L1_intro/01_cuda_env_check.py",
+        "chapters/ch01_env_mlflow_setup/L2_practice/env_diagnostics.py",
+        "chapters/ch02_train_opt_regularization/L1_intro/01_optimizers_compare.py",
+        "chapters/ch02_train_opt_regularization/L2_practice/optuna_hpo_runner.py",
+        "chapters/ch03_gpu_amp_ddp_profiler/L1_intro/01_amp_mixed_precision.py",
+        "chapters/ch03_gpu_amp_ddp_profiler/L2_practice/torch_profiler_diagnose.py",
+        "chapters/ch04_pruning_distill_quant/L1_intro/01_magnitude_pruning.py",
+        "chapters/ch04_pruning_distill_quant/L1_intro/03_quantization_math.py",
+        "chapters/ch04_pruning_distill_quant/L2_practice/ptq_int8_evaluator.py",
+        "chapters/ch05_onnx_trt_benchmark/L1_intro/01_export_to_onnx.py",
+        "chapters/ch05_onnx_trt_benchmark/L1_intro/02_onnxruntime_infer.py",
+        "chapters/ch05_onnx_trt_benchmark/L2_practice/inference_benchmark_suite.py",
+        "chapters/ch06_fastapi_docker_serving/L2_practice/load_test_client.py",
+    ]
+    for rel in scripts:
+        proc = subprocess.run(
+            [sys.executable, str(REPO_ROOT / rel), "--dry-run"],
+            cwd=str(REPO_ROOT),
+            capture_output=True,
+            text=True,
+            timeout=120,
+        )
+        assert proc.returncode == 0, f"Smoke failed: {rel}\nSTDERR:\n{proc.stderr}\nSTDOUT:\n{proc.stdout}"

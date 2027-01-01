@@ -1,0 +1,18 @@
+# Ch02 L2_practice — Optuna HPO 및 일반화 갭 리포트
+
+자동 하이퍼파라미터 탐색과 정규화 전후 Train/Val 성능 격차(generalization gap)를 정량 리포트로 생성합니다.
+
+```mermaid
+flowchart LR
+    A["Baseline 학습"] --> B["Optuna TPE 탐색 (MLflow 중첩 Run)"]
+    B --> C["Before/After 비교 리포트 저장"]
+```
+
+## 스크립트 목록
+
+| 파일 | 핵심 기능 | 실행 명령 |
+| :--- | :--- | :--- |
+| [`optuna_hpo_runner.py`](./optuna_hpo_runner.py) | Optuna + MLflow SQLite HPO (기본 3 trials, `--dry-run` 2 trials) | `python3 chapters/ch02_train_opt_regularization/L2_practice/optuna_hpo_runner.py --dry-run` |
+| [`generalization_report.py`](./generalization_report.py) | Baseline vs BN+Dropout+WD+LS 일반화 갭 보고서 | `python3 chapters/ch02_train_opt_regularization/L2_practice/generalization_report.py --dry-run` |
+
+상위 안내: [`../README.md`](../README.md)

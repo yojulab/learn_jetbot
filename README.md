@@ -1,60 +1,42 @@
-# learn_jetbot — Part 2-5. 딥러닝 최적화
+# Book 4. 딥러닝 최적화·경량화 & MLOps 서빙 (`learn_optimization_mlops`)
 
-Roofline 병목 프로파일링·DP/DDP 통신 비용·연산자 융합 패스·프루닝·SVD에서 시작해 FP16/INT8 양자화·Conv/Linear+BN 융합·동기 지연 분석, 지식 증류·Pareto 백본 선택·PTQ/QAT·혼합 정밀도, ONNX 호환 동적 배치 IR 및 FastAPI+asyncio 동적 배치 엣지 벤치마크까지 **오프라인 실데이터 자산(`data/`) 기반**으로 재현 가능하도록 구성한 실습 저장소입니다.
-
-## 커리큘럼 매핑 요약
-
-| 단원 | 폴더 | 핵심 주제 | 알고리즘/지표 | 입력 자산 (`data/`) | 산출물 (`data/outputs/`) |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| Ch 01 | `chapters/ch01_classic_profiling_pruning_svd` | 프로파일링, 프루닝 & SVD | MACs/Roofline, DP vs DDP(Ring-AllReduce), 그래프 융합 패스, L1/채널 프루닝, SVD | `models/conv_mlp_weights.npz` | `ch01_profiling.json` |
-| Ch 02 | `chapters/ch02_classic_quantization_fusion_sync` | 양자화, 융합 & 동기 지연 | FP32→FP16/INT8(Symmetric/Affine) SQNR, Conv/Linear+BN 융합, 동기 큐잉 지연 | `models/conv_mlp_weights.npz`, `calib/activation_batches.npz`, `workloads/serving_arrivals.json` | `ch02_quant_fusion.json` |
-| Ch 03 | `chapters/ch03_modern_distillation_ptq_qat` | 지식 증류 & PTQ/QAT | Temp KL+Feature KD, 백본 Pareto 선택기, MinMax/Percentile/KL PTQ, STE QAT, 혼합 정밀도 | `models/conv_mlp_weights.npz`, `calib/activation_batches.npz`, `workloads/serving_arrivals.json` | `ch03_quant_allocation.json` |
-| Ch 04 | `chapters/ch04_modern_onnx_dynamic_batch_edge` | 동적 배치 & 엣지 벤치마크 | 동적 배치 축 IR 검증기, FastAPI+asyncio Dynamic Batching(`TestClient`), p50/p95/p99·VRAM·QPS | `models/conv_mlp_weights.npz`, `calib/activation_batches.npz`, `workloads/serving_arrivals.json` | `ch04_edge_benchmark.json` |
-
-## 4가지 실행 모드 (4 Execution Modes)
-
-1. **데이터셋 생성(선택, 기본 커밋 자산 포함)**
-   ```bash
-   python -m shared.lecture_data
-   ```
-2. **직접 스크립트 실행 (`PYTHONPATH` 불필요)**
-   ```bash
-   python chapters/ch01_classic_profiling_pruning_svd/01_beginner.py
-   python chapters/ch01_classic_profiling_pruning_svd/02_expert.py
-   ```
-3. **자동 검증 테스트 (`pytest`)**
-   ```bash
-   pytest chapters -v
-   ```
-4. **Docker 컨테이너 실행**
-   ```bash
-   cd dockers && ./run.sh --profile app up -d --build
-   ./run.sh exec app pytest chapters -v
-   ```
-
-## 전체 파이프라인 아키텍처
+학습 최적화(Optimizer/LR/규제화/Optuna), GPU/AMP/분산학습·프로파일링, 모델 경량화(프루닝·증류·양자화), ONNX/TensorRT 추론 가속 및 FastAPI/Docker 서빙을 주제로 한 실습 코드와 교안을 제공합니다. 모든 스크립트는 **CPU 환경 자동 폴백**과 **Before vs. After 정량 비교표(Markdown/JSON)** 출력을 보장합니다.
 
 ```mermaid
 flowchart LR
-    A["Ch01: Profiling & Compression\n(Roofline / DDP / Fusion / SVD)"] --> B["Ch02: Quantization & Fusion\n(FP16/INT8 / Conv+BN / Sync)"]
-    B --> C["Ch03: KD, PTQ/QAT & Pareto\n(KL-Div / STE / Mixed Precision)"]
-    C --> D["Ch04: Edge Dynamic Batching\n(ONNX IR / FastAPI+asyncio / p99)"]
+    A["Ch01 환경·MLflow"] --> B["Ch02 Optimizer·Optuna"]
+    B --> C["Ch03 AMP·프로파일러·DDP"]
+    C --> D["Ch04 프루닝·증류·양자화"]
+    D --> E["Ch05 ONNX·벤치마크"]
+    E --> F["Ch06 FastAPI·드리프트 서빙"]
 ```
 
-## 실습 파일 가이드 (`01_beginner.py` vs `02_expert.py` vs `lab_minimal.ipynb`)
+## 챕터 구성
 
-- **`01_beginner.py`**: 핵심 원리를 최소 코드로 확인하는 입문 스크립트 (`run_beginner() -> dict`)
-- **`02_expert.py`**: Pydantic/dataclass 검증, 정량 평가 지표, 산출물(`data/outputs/`) 저장을 포함한 실무형 코드 (`run_expert() -> dict`)
-- **`lab_minimal.ipynb`**: Markdown 설명과 입문·전문가 실행 비교 셀로 구성된 경량 노트북
-- **`test_chXX.py`**: 오프라인에서 핵심 수치 불변식 및 `FastAPI` `TestClient`를 자동 검증하는 pytest 테스트
+| 챕터 | 주제 | `L1_intro` (`.py`+`.ipynb`) | `L2_practice` | `L3_advanced` | 교안 |
+| :--- | :--- | :---: | :---: | :---: | :--- |
+| [ch01_env_mlflow_setup](chapters/ch01_env_mlflow_setup/README.md) | 표준 실습 환경과 실험 관리 | 2 | 1 | 1 | [docs/ch01](docs/ch01_env_mlflow_setup.md) |
+| [ch02_train_opt_regularization](chapters/ch02_train_opt_regularization/README.md) | 학습 최적화와 규제화 | 4 | 2 | - | [docs/ch02](docs/ch02_train_opt_regularization.md) |
+| [ch03_gpu_amp_ddp_profiler](chapters/ch03_gpu_amp_ddp_profiler/README.md) | GPU 프로파일링·AMP·분산학습 | 2 | 1 | 1 | [docs/ch03](docs/ch03_gpu_amp_ddp_profiler.md) |
+| [ch04_pruning_distill_quant](chapters/ch04_pruning_distill_quant/README.md) | 프루닝·증류·양자화 | 3 | 1 | 1 | [docs/ch04](docs/ch04_pruning_distill_quant.md) |
+| [ch05_onnx_trt_benchmark](chapters/ch05_onnx_trt_benchmark/README.md) | ONNX 추론 가속·벤치마킹 | 2 | 2 | - | [docs/ch05](docs/ch05_onnx_trt_benchmark.md) |
+| [ch06_fastapi_docker_serving](chapters/ch06_fastapi_docker_serving/README.md) | FastAPI·Docker 모델 서빙 | 1 | 2 | 1 | [docs/ch06](docs/ch06_fastapi_docker_serving.md) |
 
-<!-- PART-DOCKER-GUIDE:START -->
-> **파트 공통 Docker 안내 (`part2_dl_app`)**: 상세 가이드는 [`dockers/README.md`](./dockers/README.md)를 참고하세요.
+## 빠른 실행 가이드
 
-```bash
-# PART2 공통 컨테이너 (part2_dl_app)가 이미 실행 중이면 재빌드 없이 clone으로 추가
-cd learn_computervision/dockers   # 또는 현재 저장소 dockers/
-./run.sh clone learn_jetbot
-./run.sh test learn_jetbot
-```
-<!-- PART-DOCKER-GUIDE:END -->
+| 단계 | 명령 | 설명 |
+| :--- | :--- | :--- |
+| 1. 린트 검사 | `ruff check .` | PEP 8 및 정적 오류 점검 |
+| 2. 통합 검증 | `pytest -v` | FastAPI `TestClient` + CPU 폴백 전 챕터 스모크 검증 |
+| 3. 서빙 Docker | `docker compose -f dockers/docker-compose.serving.yml up --build` | FastAPI ONNX 서빙 컨테이너 단독 기동 |
+
+## 디렉터리 안내
+
+| 경로 | 역할 |
+| :--- | :--- |
+| [chapters/](chapters/README.md) | 전체 6개 챕터 실습 코드 및 단계별 README |
+| [docs/](docs/README.md) | Ch.1~Ch.6 상세 이론·평가 대비 교안 |
+| [shared/](shared/README.md) | 공통 설정, 경량 모델, 지연시간/용량/VRAM 벤치마크 유틸 |
+| [data/](data/README.md) | 데이터 폴더 안내 |
+| [dockers/](dockers/README.md) | Part 2 공통 Docker 가이드 + CPU/GPU 서빙 Dockerfile |
+| [etc/](etc/README.md) | 기존 JetBot·챕터·데이터 레거시 보관소 |

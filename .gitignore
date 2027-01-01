@@ -1,7 +1,27 @@
-**/.ipynb_checkpoints
-**/*pth
-**/dataset*
-**/*.swp
-**/*.engine
-**/*.tflite
-data/outputs/
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Runtime outputs & artifacts
+output/
+outputs/
+mlruns/
+*.onnx
+*.pt
+*.pth
+*.engine
+*.db
+*.jsonl
+
+# Environment & OS
+.env
+.venv/
+venv/
+.DS_Store
+._*
+Thumbs.db

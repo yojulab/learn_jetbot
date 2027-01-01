@@ -1,0 +1,15 @@
+# Standalone FastAPI ONNX Serving Compose (Book 4)
+# Part 2 unified lab environment uses dockers/docker-compose.yml.
+services:
+  serving-cpu:
+    build:
+      context: ..
+      dockerfile: dockers/Dockerfile.cpu
+    container_name: book4_onnx_serving_cpu
+    ports:
+      - "8000:8000"
+    environment:
+      OUTPUT_DIR: /workspace/output
+      MPLBACKEND: Agg
+    volumes:
+      - ../output:/workspace/output

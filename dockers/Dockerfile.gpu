@@ -1,0 +1,22 @@
+# Standalone GPU (CUDA) Dockerfile for Book 4 (learn_optimization_mlops)
+# Note: Build on an NVIDIA CUDA host with nvidia-container-toolkit installed.
+FROM pytorch/pytorch:2.4.1-cuda12.1-cudnn9-runtime
+
+ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=Asia/Seoul \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    MPLBACKEND=Agg
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    git curl ca-certificates procps \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /workspace
+COPY requirements.txt /workspace/requirements.txt
+RUN pip install --no-cache-dir -r /workspace/requirements.txt
+
+COPY . /workspace
+EXPOSE 8000
+
+CMD ["uvicorn", "chapters.ch06_fastapi_docker_serving.L2_practice.onnx_fastapi_server:app", "--host", "0.0.0.0", "--port", "8000"]

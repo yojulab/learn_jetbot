@@ -1,16 +1,14 @@
-# `learn_jetbot` 실습 데이터셋 안내 (`data/`)
+# Book 4 데이터 가이드 (`data/`)
 
-오프라인·결정론적(`seed=42`) 실습을 위해 `python -m shared.lecture_data`로 생성된 표준 자산입니다.
+Book 4의 모든 최적화·경량화·ONNX·서빙 실습은 `shared/dummy_model.py`의 `make_opt_dataset()`으로 결정론적 합성 데이터를 즉시 생성해 외부 다운로드 없이 실행됩니다.
 
-| 파일 경로 | 형식 | 설명 | 사용 챕터 |
-| :--- | :--- | :--- | :--- |
-| `models/conv_mlp_weights.npz` | NumPy NPZ | 저랭크 FC 가중치(`fc_lowrank_w`), Conv/Linear+BN 파라미터, 엣지 프로젝션 가중치, Teacher/Student 로짓 및 Feature | Ch01, Ch02, Ch03, Ch04 |
-| `calib/activation_batches.npz` | NumPy NPZ | 정규/ReLU 활성값, 이상치 채널 포함 보정 텐서(`act_outliers`), 융합 검증 입력, 엣지 추론 배치 입력 | Ch02, Ch03, Ch04 |
-| `workloads/serving_arrivals.json` | JSON | Poisson 도착 타임스탬프, 레이어별 양자화 민감도, 경량 백본 Pareto 후보군 | Ch02, Ch03, Ch04 |
-| `outputs/` | (`.gitignore`) | 실행 중 생성되는 벤치마크/양자화/프로파일링 JSON 산출물 | Ch01–Ch04 |
-
-## 재생성 명령
-
-```bash
-python -m shared.lecture_data
+```mermaid
+flowchart LR
+    M["shared/dummy_model.py"] --> T["Ch01-05 학습·벤치마크"]
+    M --> S["Ch06 FastAPI 추론 요청"]
 ```
+
+| 항목 | 위치 | 설명 |
+| :--- | :--- | :--- |
+| 합성 학습 데이터 | `shared.dummy_model.make_opt_dataset` | 4클래스 `3x32x32` 제조 이미지 텐서 |
+| 벤치마크/서빙 산출물 | `output/` (`.gitignore` 제외) | Markdown/JSON 리포트, ONNX, MLflow DB, 드리프트 JSONL |
