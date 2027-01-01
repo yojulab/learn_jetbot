@@ -11,7 +11,8 @@ import argparse
 import sys
 from pathlib import Path
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
+_start = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd().resolve()
+_REPO_ROOT = next((p for p in (_start, *_start.parents) if (p / "shared").is_dir()), _start)
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
@@ -74,7 +75,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true", help="얕은 네트워크 스모크 실행")
     parser.add_argument("--depth", type=int, default=8, help="MLP 은닉층 깊이")
     parser.add_argument("--width", type=int, default=128, help="MLP 은닉층 너비")
-    return parser.parse_args()
+    return parser.parse_known_args()[0]
 
 
 def main() -> None:

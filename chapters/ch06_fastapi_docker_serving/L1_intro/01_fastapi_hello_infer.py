@@ -11,7 +11,8 @@ import argparse
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+_start = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd().resolve()
+REPO_ROOT = next((p for p in (_start, *_start.parents) if (p / "shared").is_dir()), _start)
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -75,7 +76,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--host", type=str, default="0.0.0.0", help="바인드 호스트")
     parser.add_argument("--port", type=int, default=8000, help="바인드 포트")
     parser.add_argument("--serve", action="store_true", help="실제 uvicorn 서버 기동")
-    return parser.parse_args()
+    return parser.parse_known_args()[0]
 
 
 def main() -> None:

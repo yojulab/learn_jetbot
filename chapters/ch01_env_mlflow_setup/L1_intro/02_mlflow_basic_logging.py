@@ -11,7 +11,8 @@ import argparse
 import sys
 from pathlib import Path
 
-_REPO_ROOT = Path(__file__).resolve().parents[3]
+_start = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd().resolve()
+_REPO_ROOT = next((p for p in (_start, *_start.parents) if (p / "shared").is_dir()), _start)
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
@@ -86,7 +87,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--epochs", type=int, default=3, help="학습 에포크 수")
     parser.add_argument("--lr", type=float, default=1e-3, help="학습률")
     parser.add_argument("--batch-size", type=int, default=16, help="배치 크기")
-    return parser.parse_args()
+    return parser.parse_known_args()[0]
 
 
 def main() -> None:

@@ -13,7 +13,8 @@ import copy
 import sys
 from pathlib import Path
 
-REPO_ROOT = Path(__file__).resolve().parents[3]
+_start = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd().resolve()
+REPO_ROOT = next((p for p in (_start, *_start.parents) if (p / "shared").is_dir()), _start)
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
@@ -150,7 +151,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dry-run", action="store_true", help="빠른 CPU 스모크 실행 모드")
     parser.add_argument("--amount", type=float, default=0.3, help="프루닝 비율 (0.0~0.9)")
     parser.add_argument("--seed", type=int, default=42, help="재현성 시드")
-    return parser.parse_args()
+    return parser.parse_known_args()[0]
 
 
 def main() -> None:
