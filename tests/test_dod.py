@@ -333,7 +333,7 @@ def test_web_ppt_and_workflows_dod() -> None:
                 broken.append(f"{p.relative_to(REPO_ROOT)} -> repo:{rel}")
         if p.suffix == ".html":
             for rel in local_href_re.findall(text):
-                if not (p.parent / rel).resolve().exists():
+                if not (p.parent / rel.split("?", 1)[0]).resolve().exists():
                     broken.append(f"{p.relative_to(REPO_ROOT)} -> local:{rel}")
 
     assert not broken, "Broken Web PPT links found:\n" + "\n".join(broken)
