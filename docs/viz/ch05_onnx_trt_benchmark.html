@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>Ch.05 ONNX 추론 가속·벤치마크 | 시각화 대시보드</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 20px 24px 32px; background: #0b1120; color: #e2e8f0; line-height: 1.5; }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    h1 { color: #38bdf8; margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+    h2 { color: #f8fafc; margin: 0 0 10px; font-size: 16px; }
+    .subtitle { color: #94a3b8; margin: 0 0 16px; font-size: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #131c31; border: 1px solid #26344f; border-radius: 12px; padding: 12px 14px; }
+    .k-label { font-size: 11.5px; color: #94a3b8; font-weight: 700; }
+    .k-val { font-size: 18px; font-weight: 800; color: #f8fafc; margin-top: 3px; font-family: "JetBrains Mono", monospace; }
+    .k-sub { font-size: 12px; color: #7dd3fc; margin-top: 2px; }
+    .card { background: #131c31; border: 1px solid #26344f; border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+    .diag { background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 14px 16px; overflow: hidden; text-align: center; }
+    .diag svg { width: 100%; height: auto; min-height: 250px; display: block; margin: 0 auto; overflow: visible; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid #26344f; padding: 8px 10px; text-align: left; vertical-align: top; }
+    thead th { background: #0f172a; color: #7dd3fc; font-weight: 700; }
+    tbody th { color: #f8fafc; font-weight: 700; white-space: nowrap; }
+    .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; text-decoration: none; }
+    .pill:hover { filter: brightness(1.08); }
+    :where(a):focus-visible { outline: 3px solid #4be3a6; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Ch.05 ONNX · TensorRT · 추론 벤치마크</h1>
+    <p class="subtitle">PyTorch 모델을 ONNX로 변환하고 수치 정합성 검증, ORT 실행, 통합 성능 리포팅까지 연결합니다.</p>
+    <section class="kpi-grid" aria-label="핵심 요약 지표">
+      <div class="kpi"><div class="k-label">변환 규격</div><div class="k-val">opset=17</div><div class="k-sub">dynamic batch · dynamo=False</div></div>
+      <div class="kpi"><div class="k-label">수치 검증</div><div class="k-val">np.allclose()</div><div class="k-sub">onnx.checker 구조 확인</div></div>
+      <div class="kpi"><div class="k-label">최적화 레벨</div><div class="k-val">ORT_ENABLE_ALL</div><div class="k-sub">CUDA/TRT/OpenVINO/CPU</div></div>
+      <div class="kpi"><div class="k-label">통합 지표</div><div class="k-val">p50 · p95 · FPS</div><div class="k-sub">Macro-F1 · mAP · RSS</div></div>
+    </section>
+    <section class="card">
+      <h2>ONNX 변환 &amp; 벤치마크 흐름 다이어그램</h2>
+      <div class="diag"><svg viewBox="0 0 1080 260" role="img" aria-label="Ch.05 PyTorch 모델에서 ONNX Export, 검증, ONNX Runtime 세션, 통합 벤치마크 리포트로 이어지는 흐름도">
+        <defs><marker id="v5-arr" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="#94a3b8"/></marker></defs>
+        <rect x="28" y="72" width="218" height="116" rx="14" fill="#172240" stroke="#94a3b8" stroke-width="2.2"/>
+        <text x="137" y="114" dy="0.35em" text-anchor="middle" font-size="17" font-weight="800" fill="#f8fafc">PyTorch Model</text>
+        <text x="137" y="146" dy="0.35em" text-anchor="middle" font-size="13.5" font-weight="600" fill="#cbd5e1">export_onnx_compat</text>
+        <line x1="248" y1="130" x2="286" y2="130" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v5-arr)"/>
+
+        <rect x="294" y="72" width="222" height="116" rx="14" fill="#17294f" stroke="#60a5fa" stroke-width="2.2"/>
+        <text x="405" y="114" dy="0.35em" text-anchor="middle" font-size="17" font-weight="800" fill="#eff6ff">수치 정합성 검증</text>
+        <text x="405" y="146" dy="0.35em" text-anchor="middle" font-size="13.5" font-weight="600" fill="#bfdbfe">checker + allclose</text>
+        <line x1="518" y1="130" x2="556" y2="130" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v5-arr)"/>
+
+        <rect x="564" y="72" width="226" height="116" rx="14" fill="#281e4e" stroke="#a78bfa" stroke-width="2.2"/>
+        <text x="677" y="114" dy="0.35em" text-anchor="middle" font-size="17" font-weight="800" fill="#f5f3ff">ONNX Runtime</text>
+        <text x="677" y="146" dy="0.35em" text-anchor="middle" font-size="13.5" font-weight="600" fill="#ddd6fe">CUDA / TRT / CPU EP</text>
+        <line x1="792" y1="130" x2="828" y2="130" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v5-arr)"/>
+
+        <rect x="836" y="72" width="218" height="116" rx="14" fill="#0f3329" stroke="#34d399" stroke-width="2.2"/>
+        <text x="945" y="114" dy="0.35em" text-anchor="middle" font-size="17" font-weight="800" fill="#ecfdf5">Unified Report</text>
+        <text x="945" y="146" dy="0.35em" text-anchor="middle" font-size="13.5" font-weight="600" fill="#a7f3d0">p50 · p95 · FPS · F1</text>
+      </svg></div>
+    </section>
+    <section class="card">
+      <h2>스크립트별 검증 항목 요약</h2>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Ch.05 ONNX 스크립트별 검증 항목 표">
+        <table><thead><tr><th scope="col">스크립트</th><th scope="col">핵심 검증 항목</th><th scope="col">비고</th></tr></thead><tbody>
+          <tr><th scope="row">01_export_to_onnx.py</th><td><code>onnx.checker</code>, 배치별 <code>max_abs_diff</code>, <code>np.allclose</code></td><td><code>dynamo=False</code> 호환 추출</td></tr>
+          <tr><th scope="row">02_onnxruntime_infer.py</th><td>EP 자동 탐색(CUDA/CPU), <code>ORT_ENABLE_ALL</code></td><td>모델 미존재 시 자동 생성</td></tr>
+          <tr><th scope="row">inference_benchmark_suite.py</th><td>PyTorch vs ORT p50/p95/FPS/RSS</td><td>TRT/OpenVINO 미설치 시 폴백</td></tr>
+          <tr><th scope="row">unified_metrics_reporter.py</th><td>Macro-F1, mAP, 지연시간, 모델 크기</td><td>JSON + Markdown 동시 저장</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+    <section class="card">
+      <h2>GitHub 코드 &amp; 노트북 바로가기</h2>
+      <div class="links">
+        <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch05_onnx_trt_benchmark/L1_intro/01_export_to_onnx.ipynb" target="_blank" rel="noopener noreferrer">📓 01 Export (.ipynb) ↗</a>
+        <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch05_onnx_trt_benchmark/L1_intro/02_onnxruntime_infer.ipynb" target="_blank" rel="noopener noreferrer">📓 02 ORT Infer (.ipynb) ↗</a>
+        <a class="pill" style="background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch05_onnx_trt_benchmark/L2_practice/inference_benchmark_suite.py" target="_blank" rel="noopener noreferrer">🛠️ inference_benchmark_suite.py ↗</a>
+        <a class="pill" style="background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch05_onnx_trt_benchmark/L2_practice/unified_metrics_reporter.py" target="_blank" rel="noopener noreferrer">🛠️ unified_metrics_reporter.py ↗</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

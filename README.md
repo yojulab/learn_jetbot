@@ -1,6 +1,8 @@
-# Book 4. 딥러닝 최적화·경량화 & MLOps 서빙 (`learn_optimization_mlops`)
+# 딥러닝 최적화·경량화 & MLOps 서빙 (`learn_optimization_mlops`)
 
 학습 최적화(Optimizer/LR/규제화/Optuna), GPU/AMP/분산학습·프로파일링, 모델 경량화(프루닝·증류·양자화), ONNX/TensorRT 추론 가속 및 FastAPI/Docker 서빙을 주제로 한 실습 코드와 교안을 제공합니다. 모든 스크립트는 **CPU 환경 자동 폴백**과 **Before vs. After 정량 비교표(Markdown/JSON)** 출력을 보장합니다.
+
+> 🌐 **웹 PPT 강의 슬라이드 (GitHub Pages)**: [홈 포털](https://yojulab.github.io/learn_optimization_mlops/) · [프롤로그 (4장)](https://yojulab.github.io/learn_optimization_mlops/prologue.html) · [메인 강의 본편 (32장)](https://yojulab.github.io/learn_optimization_mlops/lecture.html)
 
 ```mermaid
 flowchart LR

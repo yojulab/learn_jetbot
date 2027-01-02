@@ -1,6 +1,9 @@
-# Book 4 교안 허브 (`docs/`)
+# 딥러닝 최적화·경량화 & MLOps 서빙 교안 허브 (`docs/`)
 
-평가 핵심 항목(Optimizer, LR Scheduler, Regularization, BatchNorm, AMP, Quantization, ONNX)과 서빙 아키텍처를 정리한 교안입니다.
+평가 핵심 항목(Optimizer, LR Scheduler, Regularization, BatchNorm, AMP, Quantization, ONNX)과 서빙 아키텍처를 정리한 교안 및 **GitHub Pages 웹 PPT** 허브입니다.
+
+- 🌐 **웹 PPT 홈 포털**: [https://yojulab.github.io/learn_optimization_mlops/](https://yojulab.github.io/learn_optimization_mlops/) ([`index.html`](index.html))
+- 🎯 **프롤로그 (4장)**: [`prologue.html`](prologue.html) · **메인 강의 (32장)**: [`lecture.html`](lecture.html) · **발표자 창**: [`presenter.html`](presenter.html)
 
 ```mermaid
 flowchart LR

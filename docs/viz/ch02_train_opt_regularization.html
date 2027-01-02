@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>Ch.02 학습 최적화와 규제화 | 시각화 대시보드</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 20px 24px 32px; background: #0b1120; color: #e2e8f0; line-height: 1.5; }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    h1 { color: #38bdf8; margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+    h2 { color: #f8fafc; margin: 0 0 10px; font-size: 16px; }
+    .subtitle { color: #94a3b8; margin: 0 0 16px; font-size: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #131c31; border: 1px solid #26344f; border-radius: 12px; padding: 12px 14px; }
+    .k-label { font-size: 11.5px; color: #94a3b8; font-weight: 700; }
+    .k-val { font-size: 18px; font-weight: 800; color: #f8fafc; margin-top: 3px; font-family: "JetBrains Mono", monospace; }
+    .k-sub { font-size: 12px; color: #7dd3fc; margin-top: 2px; }
+    .card { background: #131c31; border: 1px solid #26344f; border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+    .diag { background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 14px 16px; overflow: hidden; text-align: center; }
+    .diag svg { width: 100%; height: auto; min-height: 250px; display: block; margin: 0 auto; overflow: visible; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid #26344f; padding: 8px 10px; text-align: left; vertical-align: top; }
+    thead th { background: #0f172a; color: #7dd3fc; font-weight: 700; }
+    tbody th { color: #f8fafc; font-weight: 700; white-space: nowrap; }
+    .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; text-decoration: none; }
+    .pill:hover { filter: brightness(1.08); }
+    :where(a):focus-visible { outline: 3px solid #4be3a6; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Ch.02 학습 최적화와 일반화 제어</h1>
+    <p class="subtitle">초기화 → Optimizer → LR 스케줄러 → 규제화 → Optuna HPO를 유기적으로 조합해 수렴 안정성과 일반화 성능을 확보합니다.</p>
+    <section class="kpi-grid" aria-label="핵심 요약 지표">
+      <div class="kpi"><div class="k-label">기본 Optimizer</div><div class="k-val">AdamW</div><div class="k-sub">Decoupled Weight Decay</div></div>
+      <div class="kpi"><div class="k-label">권장 스케줄러</div><div class="k-val">Warmup+Cosine</div><div class="k-sub">초기 발산 완화</div></div>
+      <div class="kpi"><div class="k-label">활성화 초기화</div><div class="k-val">Kaiming / Xavier</div><div class="k-sub">기울기 폭주·소실 방지</div></div>
+      <div class="kpi"><div class="k-label">자동 탐색</div><div class="k-val">Optuna TPE</div><div class="k-sub">MLflow Nested Runs</div></div>
+    </section>
+    <section class="card">
+      <h2>학습 최적화 5단계 파이프라인</h2>
+      <div class="diag"><svg viewBox="0 0 1120 260" role="img" aria-label="Ch.02 가중치 초기화에서 Optimizer, LR Scheduler, 규제화, Optuna HPO로 이어지는 흐름도">
+        <defs><marker id="v2-arr" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="#94a3b8"/></marker></defs>
+        <rect x="20" y="76" width="184" height="108" rx="14" fill="#172240" stroke="#94a3b8" stroke-width="2.2"/>
+        <text x="112" y="114" dy="0.35em" text-anchor="middle" font-size="16" font-weight="800" fill="#f8fafc">Weight Init</text>
+        <text x="112" y="144" dy="0.35em" text-anchor="middle" font-size="13" font-weight="600" fill="#cbd5e1">Xavier / Kaiming</text>
+        <line x1="206" y1="130" x2="236" y2="130" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v2-arr)"/>
+
+        <rect x="244" y="76" width="184" height="108" rx="14" fill="#17294f" stroke="#60a5fa" stroke-width="2.2"/>
+        <text x="336" y="114" dy="0.35em" text-anchor="middle" font-size="16" font-weight="800" fill="#eff6ff">Optimizer</text>
+        <text x="336" y="144" dy="0.35em" text-anchor="middle" font-size="13" font-weight="600" fill="#bfdbfe">SGD / AdamW</text>
+        <line x1="430" y1="130" x2="460" y2="130" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v2-arr)"/>
+
+        <rect x="468" y="76" width="184" height="108" rx="14" fill="#3b270b" stroke="#fbbf24" stroke-width="2.2"/>
+        <text x="560" y="114" dy="0.35em" text-anchor="middle" font-size="16" font-weight="800" fill="#fef3c7">LR Scheduler</text>
+        <text x="560" y="144" dy="0.35em" text-anchor="middle" font-size="13" font-weight="600" fill="#fde68a">Warmup + Cosine</text>
+        <line x1="654" y1="130" x2="684" y2="130" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v2-arr)"/>
+
+        <rect x="692" y="76" width="184" height="108" rx="14" fill="#281e4e" stroke="#a78bfa" stroke-width="2.2"/>
+        <text x="784" y="114" dy="0.35em" text-anchor="middle" font-size="16" font-weight="800" fill="#f5f3ff">Regularization</text>
+        <text x="784" y="144" dy="0.35em" text-anchor="middle" font-size="13" font-weight="600" fill="#ddd6fe">BN · Dropout · L2</text>
+        <line x1="878" y1="130" x2="908" y2="130" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v2-arr)"/>
+
+        <rect x="916" y="76" width="184" height="108" rx="14" fill="#0f3329" stroke="#34d399" stroke-width="2.2"/>
+        <text x="1008" y="114" dy="0.35em" text-anchor="middle" font-size="16" font-weight="800" fill="#ecfdf5">Optuna HPO</text>
+        <text x="1008" y="144" dy="0.35em" text-anchor="middle" font-size="13" font-weight="600" fill="#a7f3d0">TPE + MLflow</text>
+      </svg></div>
+    </section>
+    <section class="card">
+      <h2>핵심 기법 비교표</h2>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Ch.02 학습 최적화 기법 요약표">
+        <table><thead><tr><th scope="col">영역</th><th scope="col">주요 기법</th><th scope="col">기대 효과</th></tr></thead><tbody>
+          <tr><th scope="row">Optimizer</th><td>SGD+Momentum, AdaGrad, RMSProp, Adam, AdamW</td><td>가중치 감쇠 분리 및 손실 곡면 안정 수렴</td></tr>
+          <tr><th scope="row">LR Scheduler</th><td>StepLR, CosineAnnealingLR, Linear Warmup+Cosine</td><td>초기 불안정성 완화 및 후반 정밀 수렴</td></tr>
+          <tr><th scope="row">초기화</th><td>Xavier(Glorot), Kaiming(He)</td><td>깊은 층 활성화 분산 폭주·소실 방지</td></tr>
+          <tr><th scope="row">규제화</th><td>L2 Weight Decay, Dropout, BatchNorm, Label Smoothing</td><td>Train/Val 손실·정확도 갭 축소</td></tr>
+          <tr><th scope="row">HPO</th><td>Optuna TPE Sampler + MLflow Nested Runs</td><td>수동 튜닝 대비 체계적 Before/After 비교</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+    <section class="card">
+      <h2>GitHub 코드 &amp; 노트북 바로가기</h2>
+      <div class="links">
+        <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch02_train_opt_regularization/L1_intro/01_optimizers_compare.ipynb" target="_blank" rel="noopener noreferrer">📓 01 Optimizers (.ipynb) ↗</a>
+        <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch02_train_opt_regularization/L1_intro/02_lr_schedulers.ipynb" target="_blank" rel="noopener noreferrer">📓 02 Schedulers (.ipynb) ↗</a>
+        <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch02_train_opt_regularization/L1_intro/03_weight_init.ipynb" target="_blank" rel="noopener noreferrer">📓 03 Weight Init (.ipynb) ↗</a>
+        <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch02_train_opt_regularization/L1_intro/04_regularization_bn.ipynb" target="_blank" rel="noopener noreferrer">📓 04 Regularization (.ipynb) ↗</a>
+        <a class="pill" style="background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch02_train_opt_regularization/L2_practice/optuna_hpo_runner.py" target="_blank" rel="noopener noreferrer">🛠️ optuna_hpo_runner.py ↗</a>
+        <a class="pill" style="background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch02_train_opt_regularization/L2_practice/generalization_report.py" target="_blank" rel="noopener noreferrer">🛠️ generalization_report.py ↗</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>Ch.04 프루닝·지식 증류·양자화 | 시각화 대시보드</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: "Pretendard", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 0; padding: 20px 24px 32px; background: #0b1120; color: #e2e8f0; line-height: 1.5; }
+    .wrap { max-width: 1200px; margin: 0 auto; }
+    h1 { color: #38bdf8; margin: 0 0 6px; font-size: 22px; letter-spacing: -0.02em; }
+    h2 { color: #f8fafc; margin: 0 0 10px; font-size: 16px; }
+    .subtitle { color: #94a3b8; margin: 0 0 16px; font-size: 14px; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .kpi { background: #131c31; border: 1px solid #26344f; border-radius: 12px; padding: 12px 14px; }
+    .k-label { font-size: 11.5px; color: #94a3b8; font-weight: 700; }
+    .k-val { font-size: 18px; font-weight: 800; color: #f8fafc; margin-top: 3px; font-family: "JetBrains Mono", monospace; }
+    .k-sub { font-size: 12px; color: #7dd3fc; margin-top: 2px; }
+    .card { background: #131c31; border: 1px solid #26344f; border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+    .diag { background: #020617; border: 1px solid #1e293b; border-radius: 10px; padding: 14px 16px; overflow: hidden; text-align: center; }
+    .diag svg { width: 100%; height: auto; min-height: 250px; display: block; margin: 0 auto; overflow: visible; }
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+    th, td { border: 1px solid #26344f; padding: 8px 10px; text-align: left; vertical-align: top; }
+    thead th { background: #0f172a; color: #7dd3fc; font-weight: 700; }
+    tbody th { color: #f8fafc; font-weight: 700; white-space: nowrap; }
+    .links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; text-decoration: none; }
+    .pill:hover { filter: brightness(1.08); }
+    :where(a):focus-visible { outline: 3px solid #4be3a6; outline-offset: 2px; }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <h1>Ch.04 프루닝 · 지식 증류 · 양자화</h1>
+    <p class="subtitle">FP32 기준 모델의 정확도를 최대한 지키면서 크기와 연산량을 줄이는 3대 경량화 전략 아키텍처입니다.</p>
+    <section class="kpi-grid" aria-label="핵심 요약 지표">
+      <div class="kpi"><div class="k-label">프루닝</div><div class="k-val">L1 Prune</div><div class="k-sub">Recovery FT 후 remove()</div></div>
+      <div class="kpi"><div class="k-label">지식 증류</div><div class="k-val">Teacher→Student</div><div class="k-sub">KL Loss · Temperature T</div></div>
+      <div class="kpi"><div class="k-label">양자화 절감</div><div class="k-val">FP32 → INT8</div><div class="k-sub">이론상 용량 ~1/4 축소</div></div>
+      <div class="kpi"><div class="k-label">엔진 호환</div><div class="k-val">PTQ Check</div><div class="k-sub">qnnpack / fbgemm 자동</div></div>
+    </section>
+    <section class="card">
+      <h2>경량화 3대 전략 분기 &amp; 리포트 다이어그램</h2>
+      <div class="diag"><svg viewBox="0 0 1080 340" role="img" aria-label="Ch.04 FP32 모델에서 프루닝, 지식 증류, 양자화로 분기하여 복구 미세조정과 벤치마크 리포트로 합류하는 다이어그램">
+        <defs><marker id="v4-arr" viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 1.2 L 9.2 5 L 0 8.8 z" fill="#94a3b8"/></marker></defs>
+        <rect x="28" y="122" width="210" height="96" rx="14" fill="#172240" stroke="#94a3b8" stroke-width="2.2"/>
+        <text x="133" y="156" dy="0.35em" text-anchor="middle" font-size="17" font-weight="800" fill="#f8fafc">Baseline FP32</text>
+        <text x="133" y="186" dy="0.35em" text-anchor="middle" font-size="13.5" font-weight="600" fill="#cbd5e1">기준 정확도·용량</text>
+
+        <path d="M 240 170 C 292 170, 282 66, 336 66 L 388 66" fill="none" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v4-arr)"/>
+        <path d="M 240 170 L 388 170" fill="none" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v4-arr)"/>
+        <path d="M 240 170 C 292 170, 282 274, 336 274 L 388 274" fill="none" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v4-arr)"/>
+
+        <rect x="396" y="28" width="286" height="76" rx="14" fill="#281e4e" stroke="#a78bfa" stroke-width="2.2"/>
+        <text x="539" y="54" dy="0.35em" text-anchor="middle" font-size="17" font-weight="800" fill="#f5f3ff">L1 Pruning</text>
+        <text x="539" y="80" dy="0.35em" text-anchor="middle" font-size="13.5" font-weight="600" fill="#ddd6fe">Unstructured / Structured</text>
+
+        <rect x="396" y="132" width="286" height="76" rx="14" fill="#17294f" stroke="#60a5fa" stroke-width="2.2"/>
+        <text x="539" y="158" dy="0.35em" text-anchor="middle" font-size="17" font-weight="800" fill="#eff6ff">Knowledge Distillation</text>
+        <text x="539" y="184" dy="0.35em" text-anchor="middle" font-size="13.5" font-weight="600" fill="#bfdbfe">Teacher → Student KL Loss</text>
+
+        <rect x="396" y="236" width="286" height="76" rx="14" fill="#0f3329" stroke="#34d399" stroke-width="2.2"/>
+        <text x="539" y="262" dy="0.35em" text-anchor="middle" font-size="17" font-weight="800" fill="#ecfdf5">Quantization (INT8)</text>
+        <text x="539" y="288" dy="0.35em" text-anchor="middle" font-size="13.5" font-weight="600" fill="#a7f3d0">Symmetric / Affine / PTQ</text>
+
+        <path d="M 684 66 L 788 66" fill="none" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v4-arr)"/>
+        <rect x="796" y="28" width="254" height="76" rx="14" fill="#3b270b" stroke="#fbbf24" stroke-width="2.2"/>
+        <text x="923" y="54" dy="0.35em" text-anchor="middle" font-size="17" font-weight="800" fill="#fef3c7">Recovery Fine-tune</text>
+        <text x="923" y="80" dy="0.35em" text-anchor="middle" font-size="13.5" font-weight="600" fill="#fde68a">완료 후 prune.remove()</text>
+
+        <path d="M 684 170 L 788 214" fill="none" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v4-arr)"/>
+        <path d="M 684 274 L 788 230" fill="none" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v4-arr)"/>
+        <path d="M 923 106 L 923 176" fill="none" stroke="#94a3b8" stroke-width="2.4" marker-end="url(#v4-arr)"/>
+
+        <rect x="796" y="184" width="254" height="96" rx="14" fill="#0f3329" stroke="#34d399" stroke-width="2.2"/>
+        <text x="923" y="218" dy="0.35em" text-anchor="middle" font-size="17" font-weight="800" fill="#ecfdf5">Benchmark Report</text>
+        <text x="923" y="248" dy="0.35em" text-anchor="middle" font-size="13.5" font-weight="600" fill="#a7f3d0">정확도 · 크기 · 지연시간</text>
+      </svg></div>
+    </section>
+    <section class="card">
+      <h2>경량화 기법 핵심 비교표</h2>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Ch.04 경량화 기법 비교표">
+        <table><thead><tr><th scope="col">기법</th><th scope="col">주요 장점</th><th scope="col">유의 사항</th></tr></thead><tbody>
+          <tr><th scope="row">L1 Unstructured Pruning</th><td>가중치 희소성 확보 용이</td><td>희소 커널 미지원 시 추론 가속 제한</td></tr>
+          <tr><th scope="row">L1 Structured Pruning</th><td>채널/필터 단위 구조적 축소</td><td>급격한 비율 적용 시 정확도 하락 주의</td></tr>
+          <tr><th scope="row">Knowledge Distillation</th><td>작은 Student의 일반화 성능 향상</td><td>Temperature <code>T</code>, <code>alpha</code> 균형 튜닝 필요</td></tr>
+          <tr><th scope="row">INT8 PTQ</th><td>추가 학습 없이 빠른 경량화 평가</td><td>ARM64(<code>qnnpack</code>) 엔진 호환성 확인</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+    <section class="card">
+      <h2>GitHub 코드 &amp; 노트북 바로가기</h2>
+      <div class="links">
+        <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch04_pruning_distill_quant/L1_intro/01_magnitude_pruning.ipynb" target="_blank" rel="noopener noreferrer">📓 01 Pruning (.ipynb) ↗</a>
+        <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch04_pruning_distill_quant/L1_intro/02_knowledge_distillation.ipynb" target="_blank" rel="noopener noreferrer">📓 02 KD (.ipynb) ↗</a>
+        <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch04_pruning_distill_quant/L1_intro/03_quantization_math.ipynb" target="_blank" rel="noopener noreferrer">📓 03 Quant Math (.ipynb) ↗</a>
+        <a class="pill" style="background:rgba(16,185,129,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch04_pruning_distill_quant/L2_practice/ptq_int8_evaluator.py" target="_blank" rel="noopener noreferrer">🛠️ ptq_int8_evaluator.py ↗</a>
+        <a class="pill" style="background:rgba(139,92,246,.2);color:#ddd6fe;border:1px solid rgba(167,139,250,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch04_pruning_distill_quant/L3_advanced/pruning_recovery_trainer.py" target="_blank" rel="noopener noreferrer">🚀 pruning_recovery_trainer.py ↗</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
