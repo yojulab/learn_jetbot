@@ -1,8 +1,10 @@
 # Ch 04 / L1_intro — 경량화 3대 핵심 원리
 
+> 상위 챕터: [../README.md](../README.md) | 상세 교안: [../../../docs/ch04_pruning_distill_quant.md](../../../docs/ch04_pruning_distill_quant.md)
+
 L1 비정형/정형 프루닝, Soft Target KL 지식 증류, NumPy FP32↔INT8 대칭/비대칭 양자화 오차 시뮬레이션을 학습합니다.
 
-## 개념 흐름
+## 1. 개념 흐름
 
 ```mermaid
 flowchart TD
@@ -11,7 +13,7 @@ flowchart TD
     S3["03_quantization_math.py\n(Symmetric / Affine INT8 SQNR)"] --> R
 ```
 
-## 스크립트 목록
+## 2. 스크립트 목록
 
 | 파일 | 핵심 기법 | 빠른 실행 명령 |
 | :--- | :--- | :--- |

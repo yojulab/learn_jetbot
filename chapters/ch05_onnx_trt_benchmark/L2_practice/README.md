@@ -1,9 +1,11 @@
 # Ch 05 / L2_practice — 추론 벤치마크 스위트 및 통합 지표 리포터
 
+> 상위 챕터: [../README.md](../README.md) | 상세 교안: [../../../docs/ch05_onnx_trt_benchmark.md](../../../docs/ch05_onnx_trt_benchmark.md)
+
 PyTorch CPU와 ONNX Runtime CPU의 p50/p95/FPS/RSS를 비교하고,
 TensorRT/OpenVINO 가용성 안내 및 Macro-F1 + mAP + 지연시간 통합 리포트를 생성합니다.
 
-## 벤치마크 파이프라인
+## 1. 벤치마크 파이프라인
 
 ```mermaid
 flowchart LR
@@ -13,7 +15,7 @@ flowchart LR
     B2 --> R
 ```
 
-## 스크립트 목록
+## 2. 스크립트 목록
 
 | 파일 | 핵심 내용 | 실행 명령 |
 | :--- | :--- | :--- |

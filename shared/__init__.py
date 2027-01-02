@@ -1,4 +1,4 @@
-"""Book 4 (learn_optimization_mlops) 공통 모듈 패키지."""
+"""learn_optimization_mlops 공통 모듈 패키지."""
 
 from shared.benchmark_utils import (
     export_onnx_compat,

@@ -1,6 +1,6 @@
 # Ch 04 가이드: 프루닝 · 지식 증류 · 양자화
 
-이 문서는 **Book 4(`learn_optimization_mlops`) Chapter 4**의 모델 경량화 기법과 실습 코드를 안내합니다.
+이 문서는 **`learn_optimization_mlops` Chapter 4**의 모델 경량화 기법과 실습 코드를 안내합니다.
 
 ## 전체 경량화 전략 아키텍처
 

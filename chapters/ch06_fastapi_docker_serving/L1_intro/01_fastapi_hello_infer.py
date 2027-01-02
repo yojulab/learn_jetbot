@@ -44,7 +44,7 @@ def softmax(x: np.ndarray) -> np.ndarray:
     return exp_val / np.sum(exp_val)
 
 
-app = FastAPI(title="Book 4 Hello Inference API", version="1.0.0")
+app = FastAPI(title="Hello Inference API", version="1.0.0")
 
 
 @app.get("/health")

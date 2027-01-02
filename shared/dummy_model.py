@@ -1,4 +1,4 @@
-"""Book 4 (learn_optimization_mlops) 전 챕터 공용 경량 CNN/ResNet 모델 및 합성 데이터셋."""
+"""learn_optimization_mlops 전 챕터 공용 경량 CNN/ResNet 모델 및 합성 데이터셋."""
 
 from __future__ import annotations
 

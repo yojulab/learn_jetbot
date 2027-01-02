@@ -1,6 +1,6 @@
 # Ch 05 가이드: ONNX · TensorRT · 추론 벤치마크
 
-이 문서는 **Book 4(`learn_optimization_mlops`) Chapter 5**의 ONNX 변환, 수치 정합성 검증,
+이 문서는 **`learn_optimization_mlops` Chapter 5**의 ONNX 변환, 수치 정합성 검증,
 ONNX Runtime 실행 및 통합 벤치마크 리포팅 방법을 설명합니다.
 
 ## 변환 및 검증 아키텍처

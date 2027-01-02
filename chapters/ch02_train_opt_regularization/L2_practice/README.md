@@ -1,5 +1,7 @@
 # Ch02 L2_practice — Optuna HPO 및 일반화 갭 리포트
 
+> 상위 챕터: [../README.md](../README.md) | 상세 교안: [../../../docs/ch02_train_opt_regularization.md](../../../docs/ch02_train_opt_regularization.md)
+
 자동 하이퍼파라미터 탐색과 정규화 전후 Train/Val 성능 격차(generalization gap)를 정량 리포트로 생성합니다.
 
 ```mermaid
@@ -8,7 +10,7 @@ flowchart LR
     B --> C["Before/After 비교 리포트 저장"]
 ```
 
-## 스크립트 목록
+## 1. 스크립트 목록
 
 | 파일 | 핵심 기능 | 실행 명령 |
 | :--- | :--- | :--- |

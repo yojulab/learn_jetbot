@@ -65,7 +65,7 @@ def log_drift_sample(
         fp.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
-app = FastAPI(title="Book 4 Drift Alert Serving API", version="1.0.0")
+app = FastAPI(title="Drift Alert Serving API", version="1.0.0")
 
 
 @app.get("/health")

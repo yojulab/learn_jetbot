@@ -1,6 +1,6 @@
 # Ch 06 가이드: FastAPI · Docker 서빙 및 모니터링
 
-이 문서는 **Book 4(`learn_optimization_mlops`) Chapter 6**의 FastAPI 추론 API 설계,
+이 문서는 **`learn_optimization_mlops` Chapter 6**의 FastAPI 추론 API 설계,
 ONNX Runtime 통합 서빙, 비동기 부하 테스트 및 드리프트 로깅 구현을 안내합니다.
 
 ## 엔드포인트 및 서빙 흐름

@@ -1,8 +1,10 @@
 # Ch 04 / L3_advanced — 프루닝 회복 미세조정(Recovery Fine-tuning)
 
+> 상위 챕터: [../README.md](../README.md) | 상세 교안: [../../../docs/ch04_pruning_distill_quant.md](../../../docs/ch04_pruning_distill_quant.md)
+
 30% 전역 L1 비정형 프루닝 직후 발생하는 정확도 손실을, 마스크가 유지된 상태의 회복 미세조정(Recovery Fine-tuning)으로 복구합니다.
 
-## 3단계 실험 절차
+## 1. 3단계 실험 절차
 
 ```mermaid
 flowchart LR
@@ -10,7 +12,7 @@ flowchart LR
     B --> C["3_after_recovery_ft\n(Fine-tuning + prune.remove)"]
 ```
 
-## 스크립트 목록
+## 2. 스크립트 목록
 
 | 파일 | 설명 | 실행 명령 |
 | :--- | :--- | :--- |

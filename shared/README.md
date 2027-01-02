@@ -1,6 +1,12 @@
-# Book 4 공통 모듈 (`shared/`)
+# 공통 모듈 허브 (`shared/`)
+
+> 상위 허브: [루트 README.md](../README.md) | 실습 코드: [chapters/README.md](../chapters/README.md)
 
 전 챕터에서 동일한 모델과 정량 측정 기준으로 Before vs. After 비교표를 산출하기 위한 공통 패키지입니다.
+
+---
+
+## 1. 모듈 의존 구조
 
 ```mermaid
 flowchart LR
@@ -8,6 +14,10 @@ flowchart LR
     CH --> MDL["dummy_model.py"]
     CH --> BM["benchmark_utils.py"]
 ```
+
+---
+
+## 2. 모듈 구성
 
 | 모듈 | 주요 심볼 | 역할 |
 | :--- | :--- | :--- |

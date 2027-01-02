@@ -1,5 +1,7 @@
 # Ch02 L1_intro — 옵티마이저, 스케줄러, 초기화, 정규화 기초
 
+> 상위 챕터: [../README.md](../README.md) | 상세 교안: [../../../docs/ch02_train_opt_regularization.md](../../../docs/ch02_train_opt_regularization.md)
+
 `# %%` 셀 기반으로 수렴 속도와 일반화 성능을 결정하는 4가지 핵심 요소를 실험적으로 비교합니다.
 
 ```mermaid
@@ -9,7 +11,7 @@ flowchart TD
     C --> D["04_regularization_bn.py (과적합 억제)"]
 ```
 
-## 스크립트 목록
+## 1. 스크립트 목록
 
 | 파일 | 비교 대상 | 실행 명령 |
 | :--- | :--- | :--- |

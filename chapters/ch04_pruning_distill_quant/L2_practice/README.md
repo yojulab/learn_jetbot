@@ -1,9 +1,11 @@
 # Ch 04 / L2_practice — PTQ INT8 평가 파이프라인
 
+> 상위 챕터: [../README.md](../README.md) | 상세 교안: [../../../docs/ch04_pruning_distill_quant.md](../../../docs/ch04_pruning_distill_quant.md)
+
 `shared.config.get_quant_engine()`으로 CPU 아키텍처(ARM64 `qnnpack` / x86_64 `fbgemm`)를 자동 감지하고,
 FP32, Dynamic INT8, Static INT8 모델의 크기·정확도·지연시간을 비교합니다.
 
-## 평가 파이프라인
+## 1. 평가 파이프라인
 
 ```mermaid
 flowchart LR
@@ -13,7 +15,7 @@ flowchart LR
     C --> D
 ```
 
-## 스크립트 목록
+## 2. 스크립트 목록
 
 | 파일 | 설명 | 실행 명령 |
 | :--- | :--- | :--- |

@@ -1,4 +1,4 @@
-"""Book 4 (learn_optimization_mlops) 전역 설정 및 CPU/양자화 엔진 폴백."""
+"""learn_optimization_mlops 전역 설정 및 CPU/양자화 엔진 폴백."""
 
 from __future__ import annotations
 

@@ -1,8 +1,12 @@
 # Ch01. 실행 환경 점검 및 MLflow SQLite 실험 추적
 
+> 상위 허브: [chapters/README.md](../README.md) | 상세 교안: [docs/ch01_env_mlflow_setup.md](../../docs/ch01_env_mlflow_setup.md)
+
 CUDA 가용성 점검, CPU 자동 폴백, 아키텍처별 양자화 백엔드 확인, 그리고 **MLflow 3.x 호환 SQLite 백엔드** 기반 실험 로깅과 재현성 보장 학습 템플릿을 다룹니다.
 
-## 학습 흐름도
+---
+
+## 1. 학습 흐름도
 
 ```mermaid
 flowchart LR
@@ -10,7 +14,9 @@ flowchart LR
     B --> C["L3_advanced: 시드·Git 해시 재현성 템플릿"]
 ```
 
-## 하위 디렉터리 및 실습 파일
+---
+
+## 2. 하위 디렉터리 및 실습 파일
 
 | 레벨 | 디렉터리 | 핵심 파일 | 산출물 (`output/ch01/`) |
 | :--- | :--- | :--- | :--- |
@@ -18,6 +24,8 @@ flowchart LR
 | L2 (실습) | [`L2_practice/README.md`](./L2_practice/README.md) | [`env_diagnostics.py`](./L2_practice/env_diagnostics.py) | `env_diagnostics.json`, `ch01_env_diagnostics_summary.{md,json}` |
 | L3 (심화) | [`L3_advanced/README.md`](./L3_advanced/README.md) | [`reproducible_train_template.py`](./L3_advanced/reproducible_train_template.py) | `ch01_reproducible_train_report.{md,json}` |
 
-## 관련 문서
+---
+
+## 3. 관련 문서
 
 - 이론 정리: [`docs/ch01_env_mlflow_setup.md`](../../docs/ch01_env_mlflow_setup.md)

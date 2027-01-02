@@ -73,7 +73,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
 
 
-app = FastAPI(title="Book 4 ONNX FastAPI Server", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="ONNX FastAPI Server", version="1.0.0", lifespan=lifespan)
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:

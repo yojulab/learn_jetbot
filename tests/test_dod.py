@@ -1,4 +1,4 @@
-"""Book 4 (learn_optimization_mlops) Definition of Done (DoD) 자동 검증 테스트."""
+"""learn_optimization_mlops Definition of Done (DoD) 자동 검증 테스트."""
 
 from __future__ import annotations
 
@@ -24,6 +24,24 @@ def _load_module(rel_path: str, name: str):
     sys.modules[name] = mod
     spec.loader.exec_module(mod)
     return mod
+
+
+def _iter_repo_text_files() -> list[Path]:
+    skip_dirs = {".git", ".pytest_cache", "__pycache__"}
+    skip_exts = {".png", ".jpg", ".jpeg", ".gif", ".svg", ".ico", ".pyc", ".db", ".onnx", ".pt"}
+    files: list[Path] = []
+    for path in sorted(REPO_ROOT.rglob("*")):
+        if not path.is_file():
+            continue
+        rel_parts = path.relative_to(REPO_ROOT).parts
+        if any(part in skip_dirs or part.startswith("legacy_") for part in rel_parts):
+            continue
+        if path == REPO_ROOT / "tests" / "test_dod.py":
+            continue
+        if path.suffix.lower() in skip_exts:
+            continue
+        files.append(path)
+    return files
 
 
 def test_l1_intro_notebooks_one_to_one() -> None:
@@ -74,6 +92,21 @@ def test_all_chapter_and_subchapter_readmes_have_diagrams_and_tables() -> None:
     assert not errors, "README diagram/table check failed:\n" + "\n".join(errors)
 
 
+def test_root_readme_standard_sections_and_mermaid() -> None:
+    """루트 README.md가 표준 4개 섹션과 2개 이상의 Mermaid 블록을 포함하는지 검증합니다."""
+    text = (REPO_ROOT / "README.md").read_text(encoding="utf-8")
+    required_headings = [
+        "## 1. 전체 학습 아키텍처",
+        "## 2. 표준 디렉터리 구조 및 허브 문서",
+        "## 3. 챕터별 교안 및 실습 코드 맵",
+        "## 4. 설치 및 실행 가이드",
+    ]
+    for heading in required_headings:
+        assert heading in text, f"Missing heading in README.md: {heading}"
+    blocks = MERMAID_BLOCK_RE.findall(text)
+    assert len(blocks) >= 2, f"Expected >= 2 Mermaid blocks in README.md, found {len(blocks)}"
+
+
 def test_docs_and_readme_no_broken_relative_links() -> None:
     """핵심 Markdown 문서 내 깨진 내부 상대 경로 링크가 0건인지 검증합니다."""
     md_files = [
@@ -101,11 +134,48 @@ def test_docs_and_readme_no_broken_relative_links() -> None:
     assert not broken, "Broken relative links found:\n" + "\n".join(broken)
 
 
+def test_no_forbidden_book_or_duration_tokens() -> None:
+    """저장소 전체에서 Book N 표기, bookN 파일명, 교육 일수/시간 토큰이 0건인지 검증합니다."""
+    book_re = re.compile(r"\bbook\s*[_-]?\s*[0-9]+\b", re.IGNORECASE)
+    book_name_re = re.compile(r"book[0-9]", re.IGNORECASE)
+    duration_tokens = ("48시간", "6일", "08:00:00", "(0.5h)", "일일 과제")
+
+    hits: list[str] = []
+    for path in _iter_repo_text_files():
+        rel = path.relative_to(REPO_ROOT)
+        if book_name_re.search(path.name):
+            hits.append(f"FILENAME: {rel}")
+        try:
+            text = path.read_text(encoding="utf-8")
+        except UnicodeDecodeError:
+            continue
+        for match in book_re.finditer(text):
+            hits.append(f"BOOK TOKEN in {rel}: {match.group(0)}")
+        for tok in duration_tokens:
+            if tok in text:
+                hits.append(f"DURATION TOKEN in {rel}: {tok}")
+
+    assert not hits, "Forbidden tokens/filenames found:\n" + "\n".join(hits)
+
+
+def test_index_html_hero_card_standard() -> None:
+    """docs/index.html 홈 소개 카드의 표준 문구를 검증합니다."""
+    html = (DOCS_DIR / "index.html").read_text(encoding="utf-8")
+    sub_match = re.search(r'<p class="home-sub">(.*?)</p>', html, re.DOTALL)
+    assert sub_match is not None, "Missing .home-sub in docs/index.html"
+    assert "Part 1" not in sub_match.group(1), "Found 'Part 1' in .home-sub"
+
+    assert ">선수 지식<" in html, "Missing '>선수 지식<' in docs/index.html"
+    assert "초급자 선수 지식" not in html, "Found forbidden '초급자 선수 지식' in docs/index.html"
+    assert "실행 환경" not in html, "Found forbidden '실행 환경' in docs/index.html"
+    assert "실행 (" not in html, "Found forbidden '실행 (' in docs/index.html"
+
+
 def test_fastapi_serving_endpoints() -> None:
     """Ch.6 FastAPI /health 및 /predict 엔드포인트와 드리프트 로깅 미들웨어를 검증합니다."""
     hello_mod = _load_module(
         "chapters/ch06_fastapi_docker_serving/L1_intro/01_fastapi_hello_infer.py",
-        "book4_hello_infer",
+        "ch06_hello_infer",
     )
     with TestClient(hello_mod.app) as client:
         assert client.get("/health").status_code == 200
@@ -115,7 +185,7 @@ def test_fastapi_serving_endpoints() -> None:
 
     srv_mod = _load_module(
         "chapters/ch06_fastapi_docker_serving/L2_practice/onnx_fastapi_server.py",
-        "book4_onnx_server",
+        "ch06_onnx_server",
     )
     with TestClient(srv_mod.app) as client:
         assert client.get("/health").status_code == 200
@@ -125,7 +195,7 @@ def test_fastapi_serving_endpoints() -> None:
 
     drift_mod = _load_module(
         "chapters/ch06_fastapi_docker_serving/L3_advanced/drift_alert_middleware.py",
-        "book4_drift_mw",
+        "ch06_drift_mw",
     )
     with TestClient(drift_mod.app) as client:
         assert client.get("/health").status_code == 200
@@ -159,7 +229,9 @@ def test_cpu_fallback_smoke_all_chapters() -> None:
             text=True,
             timeout=120,
         )
-        assert proc.returncode == 0, f"Smoke failed: {rel}\nSTDERR:\n{proc.stderr}\nSTDOUT:\n{proc.stdout}"
+        assert proc.returncode == 0, (
+            f"Smoke failed: {rel}\nSTDERR:\n{proc.stderr}\nSTDOUT:\n{proc.stdout}"
+        )
 
 
 def test_web_ppt_and_workflows_dod() -> None:
@@ -197,26 +269,7 @@ def test_web_ppt_and_workflows_dod() -> None:
         wf_text = wf.read_text(encoding="utf-8")
         assert not re.search(r"\bdevelop\b", wf_text), f"Found forbidden 'develop' branch in {wf}"
 
-    # 2) Zero `Book N` labels across Web PPT, workflows, and hub READMEs
-    book_re = re.compile(r"\bbook\s*[0-9]+\b", re.IGNORECASE)
-    scan_targets = [
-        REPO_ROOT / "README.md",
-        DOCS_DIR / "README.md",
-        *sorted((REPO_ROOT / ".github" / "workflows").glob("*.yml")),
-        *sorted(DOCS_DIR.glob("*.html")),
-        *sorted(DOCS_DIR.glob("*.css")),
-        *sorted(DOCS_DIR.glob("*.js")),
-        *sorted((DOCS_DIR / "slides").glob("*.js")),
-        *sorted((DOCS_DIR / "viz").glob("*.html")),
-    ]
-    book_hits = [
-        f"{p.relative_to(REPO_ROOT)}: {m.group(0)}"
-        for p in scan_targets
-        for m in book_re.finditer(p.read_text(encoding="utf-8"))
-    ]
-    assert not book_hits, f"Found forbidden Book N labels: {book_hits}"
-
-    # 3) Zero cartoons, exercises, Mermaid CDN/blocks, or foreignObject in Web PPT HTML/JS
+    # 2) Zero cartoons, exercises, Mermaid CDN/blocks, or foreignObject in Web PPT HTML/JS
     forbidden_patterns = [
         ("cartoon", re.compile(r"카툰|cartoon", re.IGNORECASE)),
         ("exercise", re.compile(r"실습\s*미션|모범\s*답안|buildLabSlide")),
@@ -243,14 +296,17 @@ def test_web_ppt_and_workflows_dod() -> None:
                 content_errors.append(f"{label} in {p.relative_to(REPO_ROOT)}")
     assert not content_errors, f"Forbidden Web PPT patterns found: {content_errors}"
 
-    # 4) Every viz dashboard must contain inline <svg
+    # 3) Every viz dashboard must contain inline <svg
     for viz_file in sorted((DOCS_DIR / "viz").glob("*.html")):
         assert "<svg" in viz_file.read_text(encoding="utf-8"), f"Missing inline <svg> in {viz_file}"
 
-    # 5) Zero broken GitHub blob/tree links and local viz/html links in slides and portal
-    gh_re = re.compile(r"https://github\.com/yojulab/learn_optimization_mlops/(?:blob|tree)/main/([^\s\"'<>`)]+)")
+    # 4) Zero broken GitHub blob/tree links and local viz/html links in slides and portal
+    gh_re = re.compile(
+        r"https://github\.com/yojulab/learn_optimization_mlops/(?:blob|tree)/main/([^\s\"'<>`)]+)"
+    )
     pill_path_re = re.compile(
-        r"codeLinkPill\(\s*['\"](?:ipynb|py|l2|l3|doc|viz)['\"]\s*,\s*['\"][^'\"]+['\"]\s*,\s*['\"]([^'\"]+)['\"]"
+        r"codeLinkPill\(\s*['\"](?:ipynb|py|l2|l3|doc|viz)['\"]\s*,"
+        r"\s*['\"][^'\"]+['\"]\s*,\s*['\"]([^'\"]+)['\"]"
     )
     local_href_re = re.compile(r'(?:href|src)=["\']((?!https?://|mailto:|#|data:)[^"\'#]+)')
     broken: list[str] = []

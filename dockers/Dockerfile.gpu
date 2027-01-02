@@ -1,4 +1,4 @@
-# Standalone GPU (CUDA) Dockerfile for Book 4 (learn_optimization_mlops)
+# Standalone GPU (CUDA) Dockerfile for learn_optimization_mlops
 # Note: Build on an NVIDIA CUDA host with nvidia-container-toolkit installed.
 FROM pytorch/pytorch:2.4.1-cuda12.1-cudnn9-runtime
 

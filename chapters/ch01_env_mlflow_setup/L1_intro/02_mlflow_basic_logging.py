@@ -96,7 +96,7 @@ def main() -> None:
     device = get_device("auto")
     epochs = 1 if args.dry_run else args.epochs
 
-    tracking_uri, _ = ensure_experiment("book4_ch01_mlflow_basic")
+    tracking_uri, _ = ensure_experiment("opt_ch01_mlflow_basic")
     print(f"MLflow tracking URI: {tracking_uri}")
 
     with mlflow.start_run(run_name="tiny_cnn_baseline" + ("_dry" if args.dry_run else "")) as run:

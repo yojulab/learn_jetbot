@@ -1,8 +1,10 @@
 # Ch 06 / L1_intro — FastAPI Hello Inference
 
+> 상위 챕터: [../README.md](../README.md) | 상세 교안: [../../../docs/ch06_fastapi_docker_serving.md](../../../docs/ch06_fastapi_docker_serving.md)
+
 Pydantic 스키마 검증과 `GET /health`, `POST /predict` 엔드포인트를 갖춘 최소 추론 API 예제입니다.
 
-## 요청-응답 흐름
+## 1. 요청-응답 흐름
 
 ```mermaid
 flowchart LR
@@ -10,7 +12,7 @@ flowchart LR
     SM --> RES["JSON Response\n(predicted_class, probabilities)"]
 ```
 
-## 스크립트 목록
+## 2. 스크립트 목록
 
 | 파일 | 설명 | 실행 명령 |
 | :--- | :--- | :--- |

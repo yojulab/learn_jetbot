@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "learn-optimization-mlops"
 version = "1.0.0"
-description = "Book 4. 딥러닝 최적화·경량화 & MLOps 서빙 — AMP/Optuna/양자화/ONNX/FastAPI 실습 및 교안 저장소"
+description = "딥러닝 최적화·경량화 & MLOps 서빙 — AMP/Optuna/양자화/ONNX/FastAPI 실습 및 교안 저장소"
 requires-python = ">=3.11"
 dependencies = [
     "torch>=2.2.0",

@@ -125,7 +125,7 @@ def main() -> None:
 
     tracking_uri, artifact_uri = get_mlflow_sqlite_uri()
     mlflow.set_tracking_uri(tracking_uri)
-    exp_name = "book4_ch01_reproducible_template"
+    exp_name = "opt_ch01_reproducible_template"
     if mlflow.get_experiment_by_name(exp_name) is None:
         mlflow.create_experiment(exp_name, artifact_location=artifact_uri)
     mlflow.set_experiment(exp_name)

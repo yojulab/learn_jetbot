@@ -1,4 +1,4 @@
-"""Book 4 (learn_optimization_mlops) 지연시간(p50/p95/p99)·FPS·용량·VRAM 측정 및 리포터."""
+"""learn_optimization_mlops 지연시간(p50/p95/p99)·FPS·용량·VRAM 측정 및 리포터."""
 
 from __future__ import annotations
 
