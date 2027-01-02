@@ -24,21 +24,28 @@ from shared.config import OUTPUT_DIR, set_seed
 from shared.dummy_model import TinyDefectCNN
 
 EXPECTED_FEATURES = 3 * 32 * 32
+# 저신뢰도 샘플(데이터 드리프트 후보)을 한 줄에 하나씩 누적 기록하는 JSONL 로그 경로
 DRIFT_LOG_PATH = OUTPUT_DIR / "drift_samples.jsonl"
+# 최대 예측 확률이 이 임계값 미만이면 모델이 불확실한 입력(드리프트 의심)으로 플래그합니다.
 CONFIDENCE_THRESHOLD = 0.65
 
 
 class DriftPredictRequest(BaseModel):
+    """드리프트 감지 서빙 요청 스키마 (flatten된 3x32x32 입력 벡터)."""
+
     features: list[float] = Field(..., description="3x32x32(3072) flatten 입력 특성 벡터")
 
 
 class DriftPredictResponse(BaseModel):
+    """드리프트 감지 서빙 응답 스키마 (예측 클래스, 신뢰도, 플래그 여부)."""
+
     predicted_class: int
     confidence: float
     drift_flagged: bool
 
 
 def _init_model() -> TinyDefectCNN:
+    """재현성을 위해 시드를 고정한 뒤 평가 모드(eval)로 CPU 모델을 초기화합니다."""
     set_seed(42)
     return TinyDefectCNN().eval().cpu()
 
@@ -54,6 +61,7 @@ def log_drift_sample(
 ) -> None:
     """저신뢰도 예측 샘플 메타데이터를 JSONL 파일에 append 합니다."""
     log_path.parent.mkdir(parents=True, exist_ok=True)
+    # 원본 대용량 텐서 대신 통계 요약(mean/std/min/max)만 남겨 로그 폭증을 방지합니다.
     record = {
         "timestamp": datetime.now(timezone.utc).isoformat(),
         "predicted_class": pred_class,
@@ -61,6 +69,7 @@ def log_drift_sample(
         "threshold": CONFIDENCE_THRESHOLD,
         "features_summary": features_summary,
     }
+    # append("a") 모드 JSONL은 스트리밍 수집·재학습 파이프라인 연동에 유리합니다.
     with log_path.open("a", encoding="utf-8") as fp:
         fp.write(json.dumps(record, ensure_ascii=False) + "\n")
 
@@ -70,6 +79,7 @@ app = FastAPI(title="Drift Alert Serving API", version="1.0.0")
 
 @app.get("/health")
 def health() -> dict[str, object]:
+    """헬스 체크와 현재 드리프트 임계값·로그 경로를 반환합니다."""
     return {
         "status": "ok",
         "confidence_threshold": CONFIDENCE_THRESHOLD,
@@ -95,6 +105,7 @@ def predict(payload: DriftPredictRequest) -> DriftPredictResponse:
 
     pred_cls = int(np.argmax(probs))
     confidence = round(float(probs[pred_cls]), 6)
+    # 최대 Softmax 확률이 낮으면 학습 분포 밖(OOD/Drift) 데이터일 가능성이 높다고 판단합니다.
     drift_flagged = bool(confidence < CONFIDENCE_THRESHOLD)
     if drift_flagged:
         log_drift_sample(

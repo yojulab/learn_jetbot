@@ -27,6 +27,7 @@ from shared.dummy_model import TinyDefectCNN, make_opt_dataset
 
 def compute_macro_f1(y_true: np.ndarray, y_pred: np.ndarray, num_classes: int = 4) -> float:
     """NumPy만으로 Macro-F1 점수를 계산합니다."""
+    # 클래스별 F1을 동일 가중치로 평균해 특정 클래스 편중 없이 균형 성능을 평가합니다.
     f1s: list[float] = []
     for cls in range(num_classes):
         tp = float(np.sum((y_true == cls) & (y_pred == cls)))
@@ -48,6 +49,7 @@ def compute_multiclass_map(y_true: np.ndarray, probs: np.ndarray, num_classes: i
         total_pos = float(np.sum(binary))
         if total_pos <= 0:
             continue
+        # 예측 확률 내림차순으로 정렬한 뒤 각 양성(TP) 지점의 정밀도 평균으로 AP를 근사합니다.
         order = np.argsort(-scores)
         sorted_bin = binary[order]
         cum_tp = np.cumsum(sorted_bin)
@@ -59,6 +61,7 @@ def compute_multiclass_map(y_true: np.ndarray, probs: np.ndarray, num_classes: i
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
+    """지수 오버플로를 막기 위해 행별 최댓값을 뺀 수치 안정 Softmax를 계산합니다."""
     shifted = logits - np.max(logits, axis=1, keepdims=True)
     exp_val = np.exp(shifted)
     return exp_val / np.sum(exp_val, axis=1, keepdims=True)
@@ -79,7 +82,9 @@ def main() -> None:
     epochs = 1 if args.dry_run else 3
     runs = 6 if args.dry_run else 20
 
-    train_loader = DataLoader(make_opt_dataset(n_train, seed=args.seed), batch_size=16, shuffle=True)
+    train_loader = DataLoader(
+        make_opt_dataset(n_train, seed=args.seed), batch_size=16, shuffle=True
+    )
     val_ds = make_opt_dataset(n_val, seed=args.seed + 1)
     x_val = torch.stack([item[0] for item in val_ds])
     y_val = np.array([int(item[1].item()) for item in val_ds], dtype=np.int64)

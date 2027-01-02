@@ -28,6 +28,7 @@ from shared.config import OUTPUT_DIR, set_seed
 # %%
 def quantize_symmetric_int8(x: np.ndarray) -> tuple[np.ndarray, float]:
     """zero_point = 0 고정 대칭 양자화: q = clip(round(x / scale), -127, 127)."""
+    # 0을 중심으로 대칭인 가중치 분포에 유리하며, zp=0이라 연산 오버헤드가 적습니다.
     max_abs = float(np.max(np.abs(x)))
     scale = max_abs / 127.0 if max_abs > 0.0 else 1.0
     q = np.clip(np.round(x / scale), -127, 127).astype(np.int8)
@@ -41,11 +42,13 @@ def dequantize_symmetric_int8(q: np.ndarray, scale: float) -> np.ndarray:
 
 def quantize_asymmetric_int8(x: np.ndarray) -> tuple[np.ndarray, float, int]:
     """비대칭(Affine) 양자화: q = clip(round(x / scale) + zp, -128, 127)."""
+    # ReLU 출력처럼 한쪽(0 이상)으로 치우친 분포에서 INT8 전체 256단계(-128~127)를 알차게 씁니다.
     x_min = float(np.min(x))
     x_max = float(np.max(x))
     if x_max == x_min:
         return np.zeros_like(x, dtype=np.int8), 1.0, 0
     scale = (x_max - x_min) / 255.0
+    # 실수 x_min이 정수 -128에 정확히 매핑되도록 영점(zero_point) 오프셋을 계산합니다.
     zero_point = int(np.clip(np.round(-128.0 - x_min / scale), -128, 127))
     q = np.clip(np.round(x / scale) + zero_point, -128, 127).astype(np.int8)
     return q, scale, zero_point
@@ -69,11 +72,13 @@ def compute_error_metrics(
     mse = float(np.mean(err**2))
     mae = float(np.mean(np.abs(err)))
     max_err = float(np.max(np.abs(err)))
+    # SQNR(dB)이 높을수록 원본 신호 대비 양자화 잡음이 작다는 의미입니다.
     signal_power = float(np.mean(x**2))
     sqnr_db = 10.0 * np.log10(signal_power / max(mse, 1e-12)) if mse > 0 else float("inf")
     return {
         "scheme": name,
         "bits": bits,
+        # FP32(32비트) 대비 이론적 압축 배수 (INT8은 4.0배)
         "compression_x": round(32.0 / bits, 2),
         "scale": round(scale, 6),
         "zero_point": zero_point,

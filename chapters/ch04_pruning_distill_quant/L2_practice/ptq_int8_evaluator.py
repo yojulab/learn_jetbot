@@ -29,8 +29,10 @@ class QuantizableTinyDefectCNN(nn.Module):
 
     def __init__(self, base: TinyDefectCNN) -> None:
         super().__init__()
+        # QuantStub: 입력 FP32 텐서를 INT8 도메인으로 양자화하는 진입 지점
         self.quant = torch.ao.quantization.QuantStub()
         self.model = copy.deepcopy(base)
+        # DeQuantStub: 최종 로짓을 다시 FP32로 되돌려 후속 softmax/평가와 호환
         self.dequant = torch.ao.quantization.DeQuantStub()
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -40,6 +42,7 @@ class QuantizableTinyDefectCNN(nn.Module):
 
 
 def train_baseline(model: nn.Module, loader: DataLoader, epochs: int = 2) -> None:
+    """양자화 비교의 기준이 될 FP32 모델을 학습합니다."""
     optimizer = torch.optim.Adam(model.parameters(), lr=1e-2)
     criterion = nn.CrossEntropyLoss()
     model.train()
@@ -53,6 +56,7 @@ def train_baseline(model: nn.Module, loader: DataLoader, epochs: int = 2) -> Non
 
 @torch.no_grad()
 def evaluate_accuracy(model: nn.Module, loader: DataLoader) -> float:
+    """평가 데이터셋 기준 분류 정확도(%)를 계산합니다."""
     model.eval()
     correct = 0
     total = 0
@@ -72,6 +76,7 @@ def benchmark_variant(
     runs: int = 12,
     note: str = "ok",
 ) -> dict[str, object]:
+    """각 정밀도 변형(FP32/Dynamic/Static)의 크기·정확도·지연시간·FPS를 측정합니다."""
     model.eval()
     with torch.no_grad():
         lat = measure_latency(lambda: model(sample), warmup=2, runs=runs)
@@ -88,7 +93,9 @@ def benchmark_variant(
 
 
 def try_dynamic_int8(base_model: nn.Module) -> tuple[nn.Module | None, str]:
+    """캘리브레이션 없이 가중치만 INT8로 변환하는 Dynamic PTQ를 시도합니다."""
     try:
+        # Dynamic PTQ는 주로 Linear 계층 가중치를 양자화하고 활성화는 추론 시 동적 양자화합니다.
         q_model = torch.ao.quantization.quantize_dynamic(
             copy.deepcopy(base_model).cpu().eval(),
             {nn.Linear},
@@ -104,18 +111,24 @@ def try_static_int8(
     calib_loader: DataLoader,
     engine: str,
 ) -> tuple[nn.Module | None, str]:
+    """대표 데이터로 활성화 분포를 관측(Calibration)한 뒤 Static INT8로 변환합니다."""
     if engine == "none":
         return None, "skipped(no_engine)"
     try:
         wrapped = QuantizableTinyDefectCNN(base_model).cpu().eval()
+        # 아키텍처에 맞는 qnnpack/fbgemm 기본 양자화 설정을 부착합니다.
         wrapped.qconfig = torch.ao.quantization.get_default_qconfig(engine)
+        # 1) prepare: 계층 입출력에 Observer를 삽입해 min/max 통계를 수집할 준비
         prepared = torch.ao.quantization.prepare(wrapped, inplace=False)
+        # 2) calibration: 소량의 입력 배치를 흘려보내 활성화 스케일/영점 추정
         with torch.no_grad():
             for images, _ in calib_loader:
                 prepared(images.cpu())
+        # 3) convert: 수집된 통계를 바탕으로 실제 INT8 양자화 모듈로 치환
         converted = torch.ao.quantization.convert(prepared, inplace=False)
         return converted, "ok"
     except Exception as exc:
+        # 지원되지 않는 연산/백엔드 조합일 경우 예외를 잡아 fallback 상태로 안전하게 기록
         return None, f"fallback({type(exc).__name__})"
 
 
@@ -137,8 +150,12 @@ def main() -> None:
     epochs = 1 if args.dry_run else 3
     runs = 8 if args.dry_run else 20
 
-    train_loader = DataLoader(make_opt_dataset(n_train, seed=args.seed), batch_size=16, shuffle=True)
-    val_loader = DataLoader(make_opt_dataset(n_val, seed=args.seed + 1), batch_size=16, shuffle=False)
+    train_loader = DataLoader(
+        make_opt_dataset(n_train, seed=args.seed), batch_size=16, shuffle=True
+    )
+    val_loader = DataLoader(
+        make_opt_dataset(n_val, seed=args.seed + 1), batch_size=16, shuffle=False
+    )
     sample = torch.randn(4, 3, 32, 32)
 
     fp32_model = TinyDefectCNN().cpu()

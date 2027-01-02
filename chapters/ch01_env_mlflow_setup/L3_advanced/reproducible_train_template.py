@@ -7,6 +7,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+# 저장소 루트를 import 경로에 등록해 shared/ 공용 유틸리티를 참조합니다.
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
@@ -23,6 +24,7 @@ from shared.dummy_model import TinyDefectCNN, make_opt_dataset
 
 def get_git_commit_hash() -> str:
     """현재 Git 커밋 해시(short)를 안전하게 조회합니다."""
+    # 어떤 코드 버전으로 학습했는지 MLflow 태그에 남겨 추후 동일 결과를 재현할 수 있게 합니다.
     try:
         proc = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
@@ -35,6 +37,7 @@ def get_git_commit_hash() -> str:
         if proc.returncode == 0 and proc.stdout.strip():
             return proc.stdout.strip()
     except OSError:
+        # git 명령이 없는 컨테이너 환경에서도 중단되지 않도록 "unknown"을 반환합니다.
         pass
     return "unknown"
 
@@ -42,15 +45,24 @@ def get_git_commit_hash() -> str:
 def configure_determinism(seed: int) -> None:
     """난수 시드와 CuDNN 결정론 모드를 설정합니다."""
     set_seed(seed)
+    # CuDNN이 매번 같은 합성곱 알고리즘을 선택하도록 강제해 수치 흔들림을 줄입니다.
+    # (benchmark=True는 빠르지만 실행마다 커널 선택이 달라질 수 있으므로 False로 고정)
     torch.backends.cudnn.deterministic = True
     torch.backends.cudnn.benchmark = False
 
 
-def evaluate(model: nn.Module, loader: DataLoader, criterion: nn.Module, device: torch.device) -> dict:
+def evaluate(
+    model: nn.Module,
+    loader: DataLoader,
+    criterion: nn.Module,
+    device: torch.device,
+) -> dict:
+    """검증 데이터셋의 평균 손실(loss)과 정확도(acc)를 계산합니다."""
     model.eval()
     total_loss = 0.0
     correct = 0
     total = 0
+    # 평가 단계에서는 역전파 그래프를 만들지 않아 메모리와 시간을 절약합니다.
     with torch.no_grad():
         for images, labels in loader:
             images = images.to(device)
@@ -66,11 +78,18 @@ def evaluate(model: nn.Module, loader: DataLoader, criterion: nn.Module, device:
     }
 
 
-def run_reproducible_training(seed: int, epochs: int, lr: float, batch_size: int) -> dict[str, object]:
+def run_reproducible_training(
+    seed: int,
+    epochs: int,
+    lr: float,
+    batch_size: int,
+) -> dict[str, object]:
+    """고정 시드로 학습/검증 분할 및 모델 학습을 수행하고 전/후 지표를 반환합니다."""
     configure_determinism(seed)
     device = get_device("auto")
     n_samples = 96 if epochs <= 2 else 160
     dataset = make_opt_dataset(n_samples=n_samples, image_size=32, num_classes=4, seed=seed)
+    # Train 75% / Val 25% 분할을 전용 Generator(seed)로 고정해 항상 동일한 분할을 보장합니다.
     n_train = int(len(dataset) * 0.75)
     n_val = len(dataset) - n_train
     split_gen = torch.Generator().manual_seed(seed)
@@ -83,6 +102,7 @@ def run_reproducible_training(seed: int, epochs: int, lr: float, batch_size: int
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
 
+    # 학습 전(Before) 검증 지표를 측정해 학습 효과 비교 기준선으로 기록합니다.
     init_val = evaluate(model, val_loader, criterion, device)
     for epoch in range(1, epochs + 1):
         model.train()
@@ -94,7 +114,10 @@ def run_reproducible_training(seed: int, epochs: int, lr: float, batch_size: int
             loss.backward()
             optimizer.step()
         val_metrics = evaluate(model, val_loader, criterion, device)
-        mlflow.log_metrics({"val_loss": val_metrics["loss"], "val_acc": val_metrics["acc"]}, step=epoch)
+        mlflow.log_metrics(
+            {"val_loss": val_metrics["loss"], "val_acc": val_metrics["acc"]},
+            step=epoch,
+        )
 
     final_val = evaluate(model, val_loader, criterion, device)
     return {
@@ -123,6 +146,7 @@ def main() -> None:
     epochs = 1 if args.dry_run else args.epochs
     git_hash = get_git_commit_hash()
 
+    # MLflow SQLite 백엔드 설정 및 실험 생성/선택
     tracking_uri, artifact_uri = get_mlflow_sqlite_uri()
     mlflow.set_tracking_uri(tracking_uri)
     exp_name = "opt_ch01_reproducible_template"
@@ -131,6 +155,7 @@ def main() -> None:
     mlflow.set_experiment(exp_name)
 
     with mlflow.start_run(run_name=f"repro_seed{args.seed}_{git_hash}") as run:
+        # Git 커밋 해시와 시드를 태그·파라미터에 이중 기록해 감사 추적성을 확보합니다.
         mlflow.set_tags({"git_commit": git_hash, "chapter": "ch01", "reproducible": "true"})
         mlflow.log_params(
             {
@@ -161,6 +186,7 @@ def main() -> None:
                 "size_mb": res["model_size_mb"],
             },
         ]
+        # Before/After 표를 로컬(output/ch01/)에 저장하고 MLflow 아티팩트로도 업로드
         md_path, json_path = save_benchmark_report(
             "ch01_reproducible_train_report",
             rows,

@@ -30,15 +30,20 @@ from shared.config import OUTPUT_DIR
 
 # %%
 class PredictRequest(BaseModel):
+    """추론 요청 스키마: 최소 1개 이상의 실수 값을 담은 리스트를 검증합니다."""
+
     values: list[float] = Field(..., min_length=1, description="입력 실수 벡터")
 
 
 class PredictResponse(BaseModel):
+    """추론 응답 스키마: 최대 확률 클래스 인덱스와 정규화된 확률 분포를 반환합니다."""
+
     predicted_class: int
     probabilities: list[float]
 
 
 def softmax(x: np.ndarray) -> np.ndarray:
+    """오버플로 방지를 위해 최댓값을 뺀 뒤 수치 안정 Softmax 확률을 계산합니다."""
     shifted = x - np.max(x)
     exp_val = np.exp(shifted)
     return exp_val / np.sum(exp_val)
@@ -50,6 +55,7 @@ app = FastAPI(title="Hello Inference API", version="1.0.0")
 @app.get("/health")
 def health() -> dict[str, str]:
     """서비스 생존 상태를 반환합니다."""
+    # 컨테이너 오케스트레이션(Docker/K8s)의 liveness/readiness 프로브용 엔드포인트
     return {"status": "ok"}
 
 

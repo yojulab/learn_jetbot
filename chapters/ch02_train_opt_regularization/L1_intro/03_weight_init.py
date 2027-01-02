@@ -24,21 +24,27 @@ from shared.config import OUTPUT_DIR, set_seed
 
 # %%
 def build_deep_mlp(depth: int = 8, width: int = 128) -> nn.Sequential:
+    """초기화 전략의 차이를 뚜렷하게 보기 위해 depth개 Linear+ReLU 블록을 쌓은 MLP입니다."""
     layers: list[nn.Module] = []
     for _ in range(depth):
+        # 편향(bias) 효과를 배제하고 가중치 분산 전파만 관찰하도록 bias=False로 둡니다.
         layers.append(nn.Linear(width, width, bias=False))
         layers.append(nn.ReLU())
     return nn.Sequential(*layers)
 
 
 def apply_init(model: nn.Sequential, scheme: str) -> None:
+    """지정된 초기화 스킴을 모든 Linear 가중치에 적용합니다."""
     for m in model.modules():
         if isinstance(m, nn.Linear):
             if scheme == "naive_std1":
+                # 고정 std=1.0 초기화는 층이 깊어질수록 분산이 기하급수적으로 폭발하기 쉽습니다.
                 nn.init.normal_(m.weight, mean=0.0, std=1.0)
             elif scheme == "xavier_normal":
+                # 입출력 차원 평균으로 분산을 맞춰 tanh/sigmoid 같은 대칭 활성화에 적합합니다.
                 nn.init.xavier_normal_(m.weight)
             elif scheme == "kaiming_normal":
+                # ReLU가 음수 영역을 0으로 자르는(분산 절반 감소) 특성을 보정(sqrt(2/fan_in))합니다.
                 nn.init.kaiming_normal_(m.weight, nonlinearity="relu")
             else:
                 raise ValueError(f"Unknown init scheme: {scheme}")
@@ -46,9 +52,11 @@ def apply_init(model: nn.Sequential, scheme: str) -> None:
 
 # %%
 def measure_activation_stats(scheme: str, depth: int, width: int) -> list[dict[str, object]]:
+    """각 ReLU 출력층의 평균·표준편차·0 비율(죽은 뉴런 비중)을 측정합니다."""
     set_seed(42)
     model = build_deep_mlp(depth=depth, width=width)
     apply_init(model, scheme)
+    # 표준정규 입력 배치 (32, width)로 순전파 신호 분산을 추적합니다.
     x = torch.randn(32, width)
     rows: list[dict[str, object]] = []
     layer_idx = 0
@@ -63,6 +71,7 @@ def measure_activation_stats(scheme: str, depth: int, width: int) -> list[dict[s
                         "layer": layer_idx,
                         "mean": round(float(x.mean().item()), 4),
                         "std": round(float(x.std().item()), 4),
+                        # zero_frac이 1.0에 가까우면 기울기가 흐르지 못하는 dying ReLU 상태입니다.
                         "zero_frac": round(float((x == 0).float().mean().item()), 4),
                     }
                 )
@@ -99,8 +108,11 @@ def main() -> None:
             }
         )
 
+    # 요약 표는 콘솔 출력 및 파일 저장, 계층별 전체 통계는 조용히 파일로만 저장합니다.
     save_benchmark_report("ch02_03_weight_init_summary", summary_rows, OUTPUT_DIR / "ch02")
-    save_benchmark_report("ch02_03_weight_init_layers", all_rows, OUTPUT_DIR / "ch02", print_table=False)
+    save_benchmark_report(
+        "ch02_03_weight_init_layers", all_rows, OUTPUT_DIR / "ch02", print_table=False
+    )
 
 
 if __name__ == "__main__":

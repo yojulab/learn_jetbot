@@ -106,8 +106,12 @@ def main() -> None:
     recovery_epochs = 1 if args.dry_run else 3
     runs = 8 if args.dry_run else 20
 
-    train_loader = DataLoader(make_opt_dataset(n_train, seed=args.seed), batch_size=16, shuffle=True)
-    val_loader = DataLoader(make_opt_dataset(n_val, seed=args.seed + 1), batch_size=16, shuffle=False)
+    train_loader = DataLoader(
+        make_opt_dataset(n_train, seed=args.seed), batch_size=16, shuffle=True
+    )
+    val_loader = DataLoader(
+        make_opt_dataset(n_val, seed=args.seed + 1), batch_size=16, shuffle=False
+    )
     sample = torch.randn(4, 3, 32, 32)
 
     model = TinyDefectCNN().to(device)
@@ -125,12 +129,15 @@ def main() -> None:
     )
     rows.append(snapshot("2_after_30pct_prune", model, val_loader, sample, device, runs=runs))
 
-    # Recovery Fine-tuning
+    # Recovery Fine-tuning:
+    # 프루닝 직후 떨어진 정확도를 남은 가중치만으로 회복하기 위해 더 낮은 학습률(3e-3)로 재학습
     train_epochs(model, train_loader, device, epochs=recovery_epochs, lr=3e-3)
+    # 미세조정이 끝난 뒤 prune.remove()로 마스크를 영구 반영해 배포 가능한 일반 텐서로 정리
     for m, name in params_to_prune:
         prune.remove(m, name)
     rows.append(snapshot("3_after_recovery_ft", model, val_loader, sample, device, runs=runs))
 
+    # 3단계(베이스라인 -> 프루닝 직후 -> 회복 미세조정 후) 비교 표를 output/ch04/에 저장
     save_benchmark_report("ch04_pruning_recovery", rows, OUTPUT_DIR / "ch04")
     print(f"Done (device={device}, prune_amount={args.prune_amount:.2f}, dry_run={args.dry_run}).")
 

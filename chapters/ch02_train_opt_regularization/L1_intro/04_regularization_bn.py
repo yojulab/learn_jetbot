@@ -26,8 +26,11 @@ from shared.dummy_model import make_opt_dataset
 
 # %%
 class ConfigurableCNN(nn.Module):
+    """BatchNorm 및 Dropout 적용 여부를 토글해 정규화 효과를 비교하는 경량 CNN."""
+
     def __init__(self, use_bn: bool = False, dropout_p: float = 0.0, num_classes: int = 4) -> None:
         super().__init__()
+        # BatchNorm 사용 시 이동(shift) 파라미터가 중복되므로 Conv bias를 끕니다(bias=not use_bn).
         layers: list[nn.Module] = [nn.Conv2d(3, 16, kernel_size=3, padding=1, bias=not use_bn)]
         if use_bn:
             layers.append(nn.BatchNorm2d(16))
@@ -39,6 +42,7 @@ class ConfigurableCNN(nn.Module):
         layers.extend([nn.ReLU(inplace=False), nn.AdaptiveAvgPool2d((1, 1))])
 
         self.features = nn.Sequential(*layers)
+        # 학습 시에만 dropout_p 확률로 뉴런 출력을 0으로 만들어 특정 특징 과의존을 줄입니다.
         self.head = nn.Sequential(
             nn.Flatten(),
             nn.Dropout(dropout_p),
@@ -51,6 +55,7 @@ class ConfigurableCNN(nn.Module):
 
 # %%
 def eval_metrics(model: nn.Module, loader: DataLoader, criterion: nn.Module, device: torch.device):
+    """평가 모드(eval)에서 BatchNorm 이동평균·Dropout 비활성 상태로 손실/정확도를 계산합니다."""
     model.eval()
     loss_sum = 0.0
     correct = 0
@@ -74,7 +79,9 @@ def run_variant(
     epochs: int,
     device: torch.device,
 ) -> dict[str, object]:
+    """단일 정규화 설정으로 소규모 데이터셋을 학습하고 Train/Val 갭을 측정합니다."""
     set_seed(42)
+    # 과적합 양상을 쉽게 관찰하도록 96장(Train 64 / Val 32) 소규모 데이터를 사용합니다.
     dataset = make_opt_dataset(n_samples=96, image_size=32, num_classes=4, seed=42)
     gen = torch.Generator().manual_seed(42)
     train_ds, val_ds = random_split(dataset, [64, 32], generator=gen)
@@ -83,6 +90,7 @@ def run_variant(
 
     model = ConfigurableCNN(use_bn=use_bn, dropout_p=dropout_p).to(device)
     criterion = nn.CrossEntropyLoss()
+    # weight_decay > 0이면 가중치 크기에 L2 벌점을 부과해 복잡한 결정 경계를 억제합니다.
     optimizer = torch.optim.Adam(model.parameters(), lr=3e-3, weight_decay=weight_decay)
 
     for _ in range(epochs):
@@ -97,6 +105,7 @@ def run_variant(
 
     tr_loss, tr_acc = eval_metrics(model, train_loader, criterion, device)
     va_loss, va_acc = eval_metrics(model, val_loader, criterion, device)
+    # loss_gap(val_loss - train_loss)이 작을수록 과적합이 잘 억제되었음을 뜻합니다.
     return {
         "variant": name,
         "train_loss": tr_loss,

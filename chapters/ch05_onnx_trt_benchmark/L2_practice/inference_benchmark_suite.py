@@ -28,8 +28,16 @@ from shared.dummy_model import TinyDefectCNN
 def detect_optional_backends() -> dict[str, str]:
     """TensorRT 및 OpenVINO EP 가용성 여부를 문자열로 요약합니다."""
     providers = set(ort.get_available_providers())
-    trt_status = "available" if "TensorrtExecutionProvider" in providers else "unavailable (CPU fallback)"
-    ov_status = "available" if "OpenVINOExecutionProvider" in providers else "unavailable (CPU fallback)"
+    trt_status = (
+        "available"
+        if "TensorrtExecutionProvider" in providers
+        else "unavailable (CPU fallback)"
+    )
+    ov_status = (
+        "available"
+        if "OpenVINOExecutionProvider" in providers
+        else "unavailable (CPU fallback)"
+    )
     return {
         "tensorrt_ep": trt_status,
         "openvino_ep": ov_status,
@@ -47,6 +55,7 @@ def parse_args() -> argparse.Namespace:
 def main() -> None:
     args = parse_args()
     set_seed(args.seed)
+    # 배치 크기별(1=단건 실시간, 4/16=배치 처리량) PyTorch vs ORT 속도를 비교합니다.
     batch_sizes = [1, 4] if args.dry_run else [1, 4, 16]
     runs = 6 if args.dry_run else 25
 
@@ -54,6 +63,7 @@ def main() -> None:
     onnx_path = OUTPUT_DIR / "ch05" / "benchmark_tiny_defect_cnn.onnx"
     export_onnx_compat(model, torch.randn(1, 3, 32, 32), onnx_path, dynamic_batch=True)
 
+    # 그래프 최적화를 모두 켠 ONNX Runtime CPU 세션 준비
     sess_opts = ort.SessionOptions()
     sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
     session = ort.InferenceSession(
@@ -64,12 +74,14 @@ def main() -> None:
     in_name = session.get_inputs()[0].name
     out_name = session.get_outputs()[0].name
 
+    # 모델 파일/직렬화 크기(MB) 비교 기준값
     pt_size = measure_model_size_mb(model)
     onnx_size = measure_model_size_mb(onnx_path)
     rows: list[dict[str, object]] = []
 
     for bs in batch_sizes:
         x_pt = torch.randn(bs, 3, 32, 32)
+        # 동일 입력 데이터를 float32 NumPy 배열로 변환해 공정한 추론 비교 수행
         x_np = x_pt.numpy().astype(np.float32)
 
         with torch.no_grad():

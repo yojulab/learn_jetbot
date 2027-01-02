@@ -30,7 +30,9 @@ def test_grad_accumulation_equivalence(
     micro_batch: int = 4,
     accum_steps: int = 4,
 ) -> list[dict[str, object]]:
+    """큰 배치 1회 역전파와 마이크로 배치 누적 역전파의 기울기 동등성을 검증합니다."""
     set_seed(42)
+    # 유효 배치 크기(effective batch) = micro_batch * accum_steps
     full_batch = micro_batch * accum_steps
     x = torch.randn(full_batch, 3, 32, 32, device=device)
     y = torch.randint(0, 4, (full_batch,), device=device)
@@ -40,7 +42,7 @@ def test_grad_accumulation_equivalence(
     base_model.eval()
     criterion = nn.CrossEntropyLoss(reduction="mean")
 
-    # 1. Full batch single backward
+    # 1. Full batch single backward: 기준선 기울기를 딕셔너리에 저장합니다.
     model_full = copy.deepcopy(base_model)
     model_full.zero_grad(set_to_none=True)
     loss_full = criterion(model_full(x), y)
@@ -51,7 +53,8 @@ def test_grad_accumulation_equivalence(
         if p.grad is not None
     }
 
-    # 2. Micro-batch gradient accumulation
+    # 2. Micro-batch gradient accumulation:
+    #    손실을 accum_steps로 나눠 backward()하면 평균 기울기가 .grad 버퍼에 누적됩니다.
     model_acc = copy.deepcopy(base_model)
     model_acc.zero_grad(set_to_none=True)
     loss_acc_total = 0.0
@@ -62,6 +65,8 @@ def test_grad_accumulation_equivalence(
         loss_micro.backward()
         loss_acc_total += float(loss_micro.item())
 
+    # 모든 파라미터에 대한 최대 절대 기울기 차이(max_grad_diff)를 계산합니다.
+    # 부동소수점 반올림 오차 수준(약 1e-6 이하)이면 수학적으로 동등합니다.
     diffs = [
         float((grads_full[name] - p.grad.detach()).abs().max().item())
         for name, p in model_acc.named_parameters()

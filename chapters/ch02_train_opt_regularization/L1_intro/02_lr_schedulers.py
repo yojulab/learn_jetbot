@@ -30,21 +30,24 @@ def simulate_schedules(total_epochs: int, base_lr: float) -> dict[str, list[floa
     """StepLR, CosineAnnealingLR, Warmup+Cosine의 에포크별 LR 궤적을 계산합니다."""
     schedules: dict[str, list[float]] = {}
 
-    # 1. StepLR
+    # 1. StepLR: step_size 에포크마다 현재 LR에 gamma(0.5)를 곱해 계단식으로 감쇠합니다.
     p1 = torch.nn.Parameter(torch.zeros(1))
     opt1 = torch.optim.SGD([p1], lr=base_lr)
     sch1 = torch.optim.lr_scheduler.StepLR(opt1, step_size=max(1, total_epochs // 3), gamma=0.5)
     lrs1: list[float] = []
     for _ in range(total_epochs):
         lrs1.append(round(opt1.param_groups[0]["lr"], 6))
+        # PyTorch 권장 순서: optimizer.step() 이후 scheduler.step() 호출
         opt1.step()
         sch1.step()
     schedules["StepLR"] = lrs1
 
-    # 2. CosineAnnealingLR
+    # 2. CosineAnnealingLR: 코사인 반주기 곡선을 따라 base_lr에서 eta_min까지 부드럽게 감쇠
     p2 = torch.nn.Parameter(torch.zeros(1))
     opt2 = torch.optim.SGD([p2], lr=base_lr)
-    sch2 = torch.optim.lr_scheduler.CosineAnnealingLR(opt2, T_max=total_epochs, eta_min=base_lr * 0.05)
+    sch2 = torch.optim.lr_scheduler.CosineAnnealingLR(
+        opt2, T_max=total_epochs, eta_min=base_lr * 0.05
+    )
     lrs2: list[float] = []
     for _ in range(total_epochs):
         lrs2.append(round(opt2.param_groups[0]["lr"], 6))
@@ -52,7 +55,8 @@ def simulate_schedules(total_epochs: int, base_lr: float) -> dict[str, list[floa
         sch2.step()
     schedules["CosineAnnealingLR"] = lrs2
 
-    # 3. Linear Warmup + CosineAnnealingLR
+    # 3. Linear Warmup + CosineAnnealingLR: 초반 불안정성을 줄이기 위해 0.1*lr -> 1.0*lr 선형 증가 후
+    #    남은 구간(milestones=[warmup_epochs])부터 코사인 감쇠로 전환합니다.
     p3 = torch.nn.Parameter(torch.zeros(1))
     opt3 = torch.optim.SGD([p3], lr=base_lr)
     warmup_epochs = max(1, total_epochs // 5)
@@ -78,6 +82,7 @@ def simulate_schedules(total_epochs: int, base_lr: float) -> dict[str, list[floa
 
 # %%
 def plot_schedules(schedules: dict[str, list[float]], out_path: Path) -> Path:
+    """3종 스케줄러의 에포크별 학습률 궤적 그래프를 PNG로 저장합니다."""
     out_path.parent.mkdir(parents=True, exist_ok=True)
     fig, ax = plt.subplots(figsize=(8, 4.2))
     for name, lrs in schedules.items():

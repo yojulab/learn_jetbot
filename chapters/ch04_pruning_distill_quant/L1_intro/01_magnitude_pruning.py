@@ -89,16 +89,20 @@ def evaluate_accuracy(model: nn.Module, loader: DataLoader, device: torch.device
 # %%
 def apply_unstructured_l1_pruning(model: nn.Module, amount: float = 0.3) -> nn.Module:
     """Conv2d/Linear 가중치에 L1 비정형 프루닝을 적용하고 마스크를 영구 반영합니다."""
+    # 원본 베이스라인을 보존하기 위해 deepcopy로 사본을 만들어 프루닝합니다.
     pruned = copy.deepcopy(model)
     parameters_to_prune: list[tuple[nn.Module, str]] = []
     for module in pruned.modules():
         if isinstance(module, (nn.Conv2d, nn.Linear)):
             parameters_to_prune.append((module, "weight"))
+    # 전역(global) 기준으로 절대값(|w|)이 가장 작은 하위 amount 비율 가중치를 0으로 마스킹
+    # (비정형 프루닝은 희소성을 높이지만 일반 밀집 텐서 연산에서는 속도 향상이 제한적입니다.)
     prune.global_unstructured(
         parameters_to_prune,
         pruning_method=prune.L1Unstructured,
         amount=amount,
     )
+    # weight_orig + weight_mask 버퍼를 제거하고 0이 적용된 단일 weight 파라미터로 확정합니다.
     for module, name in parameters_to_prune:
         prune.remove(module, name)
     return pruned
@@ -109,6 +113,8 @@ def apply_structured_l1_pruning(model: nn.Module, amount: float = 0.3) -> nn.Mod
     pruned = copy.deepcopy(model)
     for module in pruned.modules():
         if isinstance(module, nn.Conv2d):
+            # dim=0(출력 채널 필터 단위)의 L1 노름(n=1)이 작은 채널을 통째로 0으로 만듭니다.
+            # 실제 필터 제거(slim rebuild)와 결합하면 연산량·메모리·지연시간이 함께 감소합니다.
             prune.ln_structured(module, name="weight", amount=amount, n=1, dim=0)
             prune.remove(module, "weight")
     return pruned
@@ -126,6 +132,7 @@ def benchmark_model(
     model = model.to(device).eval()
     sample = sample_input.to(device)
     acc = evaluate_accuracy(model, val_loader, device)
+    # state_dict는 0으로 마스킹된 원소도 여전히 FP32로 저장하므로 파일 크기는 거의 동일합니다.
     size_mb = measure_model_size_mb(model)
     sparsity = compute_sparsity(model)
     with torch.no_grad():

@@ -24,6 +24,7 @@ EXPECTED_FEATURES = 3 * 32 * 32
 
 
 def _load_server_module():
+    """외부 서버 없이도 인프로세스 부하 테스트가 가능하도록 서버 모듈을 동적 로드합니다."""
     spec = importlib.util.spec_from_file_location("onnx_fastapi_server_local", SERVER_SCRIPT)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"Cannot load server module: {SERVER_SCRIPT}")
@@ -39,6 +40,7 @@ async def _send_one(
     endpoint: str,
     payload: dict[str, object],
 ) -> tuple[bool, float]:
+    """세마포어로 동시 요청 수를 제한하며 단일 POST 요청의 성공 여부·응답시간을 측정합니다."""
     async with semaphore:
         t0 = time.perf_counter()
         resp = await client.post(endpoint, json=payload)
@@ -52,10 +54,13 @@ async def run_load_test(
     concurrency: int,
     in_process: bool,
 ) -> dict[str, object]:
+    """총 요청 수와 동시성 수준을 지정해 p50/p95/p99 지연시간과 RPS를 측정합니다."""
     payload = {"features": [0.1] * EXPECTED_FEATURES}
+    # asyncio.Semaphore로 동시에 진행 중인 요청 수를 concurrency 이하로 제어합니다.
     semaphore = asyncio.Semaphore(max(1, concurrency))
 
     if in_process or not url:
+        # ASGITransport를 사용하면 별도 포트 바인딩 없이 FastAPI ASGI 앱을 직접 호출합니다.
         srv_mod = _load_server_module()
         srv_mod.ensure_session()
         transport = httpx.ASGITransport(app=srv_mod.app)
@@ -81,6 +86,7 @@ async def run_load_test(
 
     ok_count = sum(1 for ok, _ in results if ok)
     latencies = np.asarray([ms for _, ms in results], dtype=np.float64)
+    # RPS(Requests Per Second): 성공한 요청 수 / 전체 소요 벽시계 시간(초)
     return {
         "mode": mode,
         "requests": total_requests,

@@ -56,13 +56,16 @@ def run_ort_inference(
     runs: int = 20,
     prefer_cuda: bool = True,
 ) -> tuple[dict[str, object], np.ndarray]:
+    """ONNX Runtime 세션을 구성해 추론 지연시간(p50/p95/p99/FPS)과 예측 클래스를 반환합니다."""
     providers = select_providers(prefer_cuda=prefer_cuda)
     sess_opts = ort.SessionOptions()
+    # ORT_ENABLE_ALL: Conv+BN 융합·상수 폴딩·불필요 연산 제거 등 모든 그래프 최적화를 활성화
     sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
     session = ort.InferenceSession(str(onnx_path), sess_options=sess_opts, providers=providers)
 
     input_name = session.get_inputs()[0].name
     output_name = session.get_outputs()[0].name
+    # ONNX 모델 입력 dtype(float32)과 형상 (batch_size, 3, 32, 32)을 정확히 일치시킵니다.
     sample = np.random.default_rng(42).standard_normal((batch_size, 3, 32, 32)).astype(np.float32)
 
     lat = measure_latency(
@@ -72,6 +75,7 @@ def run_ort_inference(
     )
     logits = session.run([output_name], {input_name: sample})[0]
     preds = np.argmax(logits, axis=1)
+    # session.get_providers()[0]로 실제 바인딩된 최우선 Execution Provider를 기록합니다.
     row = {
         "active_provider": session.get_providers()[0],
         "batch_size": batch_size,

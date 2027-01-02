@@ -43,20 +43,25 @@ def verify_onnx_parity(
 ) -> list[dict[str, object]]:
     """여러 배치 크기에 대해 PyTorch vs ONNX Runtime 출력 오차를 검증합니다."""
     model.eval().cpu()
+    # 추출된 ONNX 그래프의 연산자·타입·연결 무결성을 표준 체커로 먼저 검증합니다.
     onnx_model = onnx.load(str(onnx_path))
     onnx.checker.check_model(onnx_model)
 
+    # CPUExecutionProvider로 세션을 열어 입출력 텐서 이름을 그래프 메타데이터에서 조회
     session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     input_name = session.get_inputs()[0].name
     output_name = session.get_outputs()[0].name
 
     rows: list[dict[str, object]] = []
     for bs in batch_sizes:
+        # 동적 배치(dynamic_axes)가 정상 동작하는지 여러 배치 크기(1, 4, 8, 16)로 검증합니다.
         x = torch.randn(bs, 3, 32, 32)
         with torch.no_grad():
             pt_out = model(x).numpy()
+        # ONNX Runtime은 NumPy 배열 딕셔너리 입력을 받아 출력 배열 리스트를 반환합니다.
         ort_out = session.run([output_name], {input_name: x.numpy()})[0]
         max_abs_diff = float(np.max(np.abs(pt_out - ort_out)))
+        # 부동소수점 연산 순서 차이를 고려해 절대(atol)·상대(rtol) 오차 허용치로 동등성 판정
         passed = bool(np.allclose(pt_out, ort_out, atol=atol, rtol=rtol))
         rows.append(
             {

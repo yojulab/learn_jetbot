@@ -24,20 +24,26 @@ from shared.benchmark_utils import export_onnx_compat, save_benchmark_report
 from shared.config import OUTPUT_DIR, set_seed
 from shared.dummy_model import TinyDefectCNN
 
+# TinyDefectCNN의 입력 형상 (C=3, H=32, W=32)을 1차원으로 펼친 기대 특성 수
 EXPECTED_FEATURES = 3 * 32 * 32
 MODEL_PATH = OUTPUT_DIR / "ch06" / "serving_tiny_defect_cnn.onnx"
 
 
 class ONNXPredictRequest(BaseModel):
+    """ONNX 추론 요청 스키마: flatten된 3x32x32(3072) float 리스트."""
+
     features: list[float] = Field(..., description="3x32x32(3072) flatten 입력 특성 벡터")
 
 
 class ONNXPredictResponse(BaseModel):
+    """ONNX 추론 응답 스키마: 예측 클래스, 확률 분포, 순수 추론 시간(ms)."""
+
     predicted_class: int
     probabilities: list[float]
     inference_ms: float
 
 
+# 서버 수명 동안 ONNX 세션을 1회만 생성해 모든 요청이 재사용하도록 모듈 전역에 캐시합니다.
 _STATE: dict[str, object] = {"session": None, "input_name": None, "output_name": None}
 
 
@@ -47,6 +53,7 @@ def ensure_session(model_path: Path = MODEL_PATH) -> ort.InferenceSession:
         return _STATE["session"]  # type: ignore[return-value]
 
     set_seed(42)
+    # 사전 추출된 ONNX 파일이 없을 때도 바로 기동할 수 있도록 TinyDefectCNN을 자동 내보냅니다.
     if not model_path.exists():
         model = TinyDefectCNN().eval().cpu()
         dummy = torch.randn(1, 3, 32, 32)
@@ -58,6 +65,7 @@ def ensure_session(model_path: Path = MODEL_PATH) -> ort.InferenceSession:
         if "CUDAExecutionProvider" in available
         else ["CPUExecutionProvider"]
     )
+    # 모든 그래프 최적화(ORT_ENABLE_ALL)를 적용해 서빙 추론 지연을 최소화합니다.
     sess_opts = ort.SessionOptions()
     sess_opts.graph_optimization_level = ort.GraphOptimizationLevel.ORT_ENABLE_ALL
     session = ort.InferenceSession(str(model_path), sess_options=sess_opts, providers=providers)
@@ -69,6 +77,7 @@ def ensure_session(model_path: Path = MODEL_PATH) -> ort.InferenceSession:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """FastAPI 기동 시점에 ONNX 세션을 미리 워밍업(lazy load 지연 제거)합니다."""
     ensure_session(MODEL_PATH)
     yield
 
@@ -77,6 +86,7 @@ app = FastAPI(title="ONNX FastAPI Server", version="1.0.0", lifespan=lifespan)
 
 
 def softmax(logits: np.ndarray) -> np.ndarray:
+    """수치 안정 Softmax로 로짓을 확률 분포로 변환합니다."""
     shifted = logits - np.max(logits)
     exp_val = np.exp(shifted)
     return exp_val / np.sum(exp_val)
@@ -95,6 +105,7 @@ def health() -> dict[str, object]:
 @app.post("/predict", response_model=ONNXPredictResponse)
 def predict(payload: ONNXPredictRequest, response: Response) -> ONNXPredictResponse:
     """3x32x32 입력 벡터로 ONNX 추론을 수행하고 X-Inference-Ms 헤더를 추가합니다."""
+    # 모델 입력 형상 불일치를 422 Unprocessable Entity로 명확하게 차단합니다.
     if len(payload.features) != EXPECTED_FEATURES:
         raise HTTPException(
             status_code=422,
@@ -104,6 +115,7 @@ def predict(payload: ONNXPredictRequest, response: Response) -> ONNXPredictRespo
     in_name = str(_STATE["input_name"])
     out_name = str(_STATE["output_name"])
 
+    # (3072,) -> (batch=1, C=3, H=32, W=32) float32 텐서로 복원
     x = np.asarray(payload.features, dtype=np.float32).reshape(1, 3, 32, 32)
     t0 = time.perf_counter()
     logits = session.run([out_name], {in_name: x})[0][0]
@@ -111,6 +123,7 @@ def predict(payload: ONNXPredictRequest, response: Response) -> ONNXPredictRespo
 
     probs = softmax(logits)
     pred_cls = int(np.argmax(probs))
+    # 네트워크/직렬화 시간을 제외한 순수 모델 추론 지연시간을 응답 헤더에 노출합니다.
     response.headers["X-Inference-Ms"] = f"{elapsed_ms:.3f}"
     return ONNXPredictResponse(
         predicted_class=pred_cls,
