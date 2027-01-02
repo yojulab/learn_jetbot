@@ -56,3 +56,9 @@ docker exec part2_dl_app python3 -c "import cv2, albumentations as A; print(cv2.
 | `LECTURE_VISUAL_MODE` | `auto` | `auto`(X11 연결 시 GUI 표시 + 파일 저장), `off`(저장 전용) |
 | `LABEL_STUDIO_PORT` | `8080` | 호스트 및 컨테이너 Label Studio 웹 포트 |
 | `LABEL_STUDIO_AUTOSTART` | `true` | 컨테이너 시작 시 Label Studio 자동 실행 여부 |
+
+## 5. 왜 Docker 서빙/공통 컨테이너를 사용하는가?
+
+- **사용 이유 & 실무 예시**: OS·Python·CUDA·OpenCV·ONNX Runtime 버전 차이로 생기는 "내 PC에서는 되는데 서버에서 실패" 문제를 없애고, 로컬과 운영 FastAPI 추론 서버를 동일한 이미지로 배포합니다.
+- **이전 한계 → 해결점**: 프로젝트마다 수동 가상환경을 깔아 패키지 충돌·중복 디스크 낭비가 발생하던 문제를 단일 공유 컨테이너와 서빙 전용 Compose(`docker-compose.serving.yml`)로 해결했습니다.
+- **남은 한계(주의)**: 학습용 패키지까지 포함된 공용 이미지는 크기가 크므로 실제 프로덕션 배포 시에는 경량 런타임 전용 멀티스테이지 이미지, GPU 드라이버 호환성(`nvidia-container-toolkit`), Kubernetes/오토스케일링 및 보안 스캔이 추가로 필요합니다.

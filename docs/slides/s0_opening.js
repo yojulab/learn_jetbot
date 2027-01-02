@@ -47,7 +47,7 @@
           </div>
         </div>
         <div class="mini-card-grid" style="grid-template-columns:repeat(3,1fr);margin-top:20px">
-          <div class="mini-card"><strong>1. 연습문제 대신 직관 이해</strong><span>다이어그램과 비교표로 "언제, 왜 이 최적화 기법을 쓰는지" 파악합니다.</span></div>
+          <div class="mini-card"><strong>1. 사용 이유 · 한계 극복 중심</strong><span>이전 단계의 한계(수동 튜닝·VRAM·지연)와 실무 해결점을 표로 익힙니다.</span></div>
           <div class="mini-card"><strong>2. 코드는 GitHub 링크로 열기</strong><span>각 챕터 마지막 장에서 <code>.ipynb</code> / <code>.py</code> 파일을 새 탭으로 바로 엽니다.</span></div>
           <div class="mini-card"><strong>3. 키보드 단축키</strong><span><code>→/Space</code> 다음 · <code>←</code> 이전 · <code>O</code> 전체 목차 · <code>P</code> 발표자 창</span></div>
         </div>`;
@@ -89,9 +89,9 @@
             <tr><th scope="col" style="width:170px">파트</th><th scope="col" style="width:220px">챕터</th><th scope="col">입력 상태</th><th scope="col">핵심 처리</th><th scope="col">출력 결과</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">Part 1</th><td>Ch.01 · Ch.02</td><td>하드코딩된 디바이스 · 불안정한 학습</td><td>CPU 자동 폴백 · MLflow SQLite · Optimizer/LR/Optuna</td><td>재현 가능하고 일반화된 최적 모델</td></tr>
-            <tr><th scope="row">Part 2</th><td>Ch.03 · Ch.04</td><td>느린 FP32 학습 · 무거운 가중치</td><td>AMP · Grad Accum · Profiler · DDP · 프루닝/증류/PTQ</td><td>빠르고 가벼운 경량화 체크포인트</td></tr>
-            <tr><th scope="row">Part 3</th><td>Ch.05 · Ch.06</td><td>PyTorch 의존 추론 · 수동 실행</td><td>ONNX Export/ORT 벤치마크 · FastAPI · 부하 테스트 · 드리프트</td><td>검증된 고속 추론 Docker API 서버</td></tr>
+            <tr><th scope="row">Part 1</th><td>Ch.01 · Ch.02</td><td>재현 불가 · 수동 튜닝 비효율</td><td>MLflow SQLite · AdamW·Cosine·Optuna</td><td>안정 모델 (남은 한계: FP32 VRAM 병목)</td></tr>
+            <tr><th scope="row">Part 2</th><td>Ch.03 · Ch.04</td><td>FP32 OOM · 무거운 배포 용량</td><td>AMP · Profiler · DDP · 프루닝/증류/PTQ</td><td>경량 체크포인트 (한계: 프레임워크 종속)</td></tr>
+            <tr><th scope="row">Part 3</th><td>Ch.05 · Ch.06</td><td>PyTorch 서빙 지연 · 분포 변화</td><td>ONNX/ORT 검증 · FastAPI · 드리프트 로그</td><td>운영 API (확장: 자동 재학습·스케일링)</td></tr>
           </tbody>
         </table>
       </div>`;

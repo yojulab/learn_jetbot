@@ -83,6 +83,14 @@
       </div>
     </section>
     <section class="card">
+      <h2>왜 사용하는가 · 실무 예시 · 이전 한계와 부족한 점</h2>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Ch.01 사용 이유 및 한계 분석표">
+        <table><thead><tr><th scope="col">사용 이유 &amp; 분야·업무 예시</th><th scope="col">이전 한계 → 본 기법 해결점</th><th scope="col">부족한 점(한계) &amp; 보완 방향</th></tr></thead><tbody>
+          <tr><td>GPU/CPU 혼재 팀 개발, 제조 비전·금융 ML 모델 실험 이력 관리 및 재현성 감사</td><td><code>cuda</code> 고정·<code>file://</code> 오류·시드 누락 실패 → 자동 폴백 + MLflow SQLite + Git SHA 태깅</td><td>단일 SQLite는 병렬 쓰기 한계(운영엔 원격 DB+S3), CPU 폴백은 GPU 속도 재측정 필수</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+    <section class="card">
       <h2>GitHub 코드 &amp; 노트북 바로가기</h2>
       <div class="links">
         <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch01_env_mlflow_setup/L1_intro/01_cuda_env_check.ipynb" target="_blank" rel="noopener noreferrer">📓 01 환경 점검 (.ipynb) ↗</a>

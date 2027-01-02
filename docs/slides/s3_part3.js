@@ -74,10 +74,10 @@
               <tr><th scope="col" style="width:230px">검증 항목</th><th scope="col">사용 도구 / 기준</th><th scope="col">실패 시 위험 요소</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">그래프 구조 검사</th><td><code>onnx.checker.check_model()</code></td><td>잘못된 연산자 버전(opset)으로 런타임 로드 실패</td></tr>
-              <tr><th scope="row">동적 배치 지원</th><td><code>dynamic_axes={"input": {0: "batch"}}</code></td><td>배치 크기 1 고정으로 실시간 배치 추론 불가</td></tr>
-              <tr><th scope="row">수치 정합성 오차</th><td><code>max_abs_diff</code> · <code>np.allclose()</code></td><td>조용한 정확도 붕괴(Silent Accuracy Drop)</td></tr>
-              <tr><th scope="row">속도·품질 통합 지표</th><td>Macro-F1, mAP, p50/p95 ms, FPS, RSS MB</td><td>지연시간만 보고 정확도 하락을 놓치는 실수</td></tr>
+              <tr><th scope="row">그래프 구조 검사</th><td><code>onnx.checker.check_model()</code></td><td>PyTorch 종속·opset 오류 차단 (커스텀 연산자 주의)</td></tr>
+              <tr><th scope="row">동적 배치 지원</th><td><code>dynamic_axes={"input": {0: "batch"}}</code></td><td>배치 1 고정 한계 해결 → 실시간 배치 추론 가능</td></tr>
+              <tr><th scope="row">수치 정합성 오차</th><td><code>max_abs_diff</code> · <code>np.allclose()</code></td><td>Silent Accuracy Drop 방지 (임계 오차 검증)</td></tr>
+              <tr><th scope="row">속도·품질 통합 지표</th><td>Macro-F1, mAP, p50/p95 ms, FPS, RSS</td><td>평균 지연 착시 극복 (네트워크 지연은 Ch.06 측정)</td></tr>
             </tbody>
           </table>
         </div>`;
@@ -106,10 +106,10 @@
             <tr><th scope="col" style="width:240px">실행 백엔드 (EP)</th><th scope="col" style="width:210px">대상 하드웨어</th><th scope="col">특징 &amp; 장점</th><th scope="col" style="width:280px">미설치 시 폴백</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">TensorRT EP</th><td>NVIDIA GPU</td><td>커널 융합·INT8/FP16 최적화로 최저 지연시간</td><td>CUDA EP → CPU EP</td></tr>
-            <tr><th scope="row">CUDA EP</th><td>NVIDIA GPU</td><td>범용 GPU 가속, 빌드 대기시간 짧음</td><td>CPU EP 자동 폴백</td></tr>
-            <tr><th scope="row">OpenVINO EP</th><td>Intel CPU / iGPU</td><td>인텔 CPU 벡터 명령어 최적화</td><td>CPU EP 자동 폴백</td></tr>
-            <tr><th scope="row">CPU EP (ORT_ENABLE_ALL)</th><td>모든 x86 / ARM</td><td>추가 드라이버 불필요, 그래프 최적화 적용</td><td>기본 안전 실행</td></tr>
+            <tr><th scope="row">TensorRT EP</th><td>NVIDIA GPU</td><td>커널 융합으로 PyTorch 지연 극복 (단, 빌드 시간↑)</td><td>CUDA EP → CPU EP</td></tr>
+            <tr><th scope="row">CUDA EP</th><td>NVIDIA GPU</td><td>범용 GPU 가속·빌드 짧음 (드라이버 버전 의존)</td><td>CPU EP 자동 폴백</td></tr>
+            <tr><th scope="row">OpenVINO EP</th><td>Intel CPU / iGPU</td><td>인텔 벡터 명령 최적화 (타 벤더 효과 제한)</td><td>CPU EP 자동 폴백</td></tr>
+            <tr><th scope="row">CPU EP (ORT_ENABLE_ALL)</th><td>모든 x86 / ARM</td><td>추가 드라이버 불필요 (세션 재생성 금지)</td><td>기본 안전 실행</td></tr>
           </tbody>
         </table>
       </div>`;
@@ -248,10 +248,10 @@
             <tr><th scope="col" style="width:220px">점검 영역</th><th scope="col" style="width:260px">핵심 구현</th><th scope="col">검증 방법 (DoD)</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">헬스체크</th><td><code>GET /health</code></td><td>컨테이너·오케스트레이터 준비 상태 HTTP 200 확인</td></tr>
-            <tr><th scope="row">입력 스키마 검증</th><td>Pydantic 모델 타입·길이 검사</td><td>잘못된 요청에 500 대신 명확한 422 응답 반환</td></tr>
-            <tr><th scope="row">지연시간 · 부하</th><td><code>X-Inference-Ms</code> + 부하 클라이언트</td><td>p50 / p95 / p99 지연시간과 RPS 목표 달성 확인</td></tr>
-            <tr><th scope="row">드리프트 감시</th><td>저신뢰도 샘플 <code>JSONL</code> 로깅</td><td><code>drift_flagged=true</code> 비율 상승 시 재학습 트리거</td></tr>
+            <tr><th scope="row">헬스체크</th><td><code>GET /health</code></td><td>무중단 준비 상태 200 확인 (한계: 모델 성능 저하 미감지)</td></tr>
+            <tr><th scope="row">입력 스키마 검증</th><td>Pydantic 타입·길이 검사</td><td>500 장애 대신 422 명확 반환 (한계: 분포 이상 미탐)</td></tr>
+            <tr><th scope="row">지연시간 · 부하</th><td><code>X-Inference-Ms</code> + 부하 테스트</td><td>p50/p95/p99·RPS 확인 (ASGI는 TCP 지연 제외)</td></tr>
+            <tr><th scope="row">드리프트 감시</th><td>저신뢰도 <code>JSONL</code> 로깅</td><td>조용한 오판 포착 (확장: 알림·자동 재학습 연결 필요)</td></tr>
           </tbody>
         </table>
       </div>`;

@@ -12,8 +12,10 @@ flowchart LR
 
 ## 1. 스크립트 목록
 
-| 파일 | 핵심 기능 | 실행 명령 |
+> **L3 단계 필요 이유 (L2 대비)**: 단일 GPU 병목 제거 후에도 학습량이 크면 확장 한계에 부딪히므로, 멀티 GPU 분산(DDP)과 그래프 컴파일(`torch.compile`)로 처리량을 추가 확보합니다.
+
+| 파일 | 핵심 기능 (사용 이유 · 한계와 보완) | 실행 명령 |
 | :--- | :--- | :--- |
-| [`ddp_and_compile_demo.py`](./ddp_and_compile_demo.py) | DDP 표준 템플릿 및 `torch.compile` 안전 폴백 비교 | `python3 chapters/ch03_gpu_amp_ddp_profiler/L3_advanced/ddp_and_compile_demo.py --dry-run` |
+| [`ddp_and_compile_demo.py`](./ddp_and_compile_demo.py) | DDP 표준 템플릿 및 `torch.compile` 안전 폴백 비교 — 수평 확장·커널 융합(단, 첫 컴파일 지연·통신 병목 주의) | `python3 chapters/ch03_gpu_amp_ddp_profiler/L3_advanced/ddp_and_compile_demo.py --dry-run` |
 
 상위 안내: [`../README.md`](../README.md)

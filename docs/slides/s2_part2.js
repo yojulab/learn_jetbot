@@ -74,11 +74,11 @@
               <tr><th scope="col" style="width:230px">가속 기법</th><th scope="col">CUDA GPU 환경</th><th scope="col">CPU 환경 안전 폴백</th><th scope="col" style="width:260px">핵심 검증 지표</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">AMP (autocast)</th><td>FP16 + <code>GradScaler</code> 활성화</td><td>BF16 (미지원 시 FP32)</td><td><code>p50_ms</code>, <code>fps</code>, <code>mem_mb</code></td></tr>
-              <tr><th scope="row">Grad Accumulation</th><td>마이크로 배치 누적 후 <code>step()</code></td><td>동일 알고리즘 수치 검증</td><td><code>loss_diff</code>, <code>max_grad_diff</code></td></tr>
-              <tr><th scope="row">torch.profiler</th><td><code>CPU + CUDA</code> 동시 이벤트 수집</td><td><code>CPU</code> 활동 기준 테이블 출력</td><td><code>cpu_total_ms</code>, <code>self_cpu_mem_kb</code></td></tr>
-              <tr><th scope="row">DDP 분산학습</th><td><code>nccl</code> 백엔드 멀티 GPU 동기화</td><td><code>gloo</code> 또는 단일 프로세스</td><td><code>rank / world_size</code> 상태</td></tr>
-              <tr><th scope="row">torch.compile</th><td>Inductor 그래프 컴파일 가속</td><td>예외·드라이런 시 Eager 폴백</td><td>Eager 대비 <code>p50_ms</code>, <code>fps</code></td></tr>
+              <tr><th scope="row">AMP (autocast)</th><td>FP16+<code>GradScaler</code> (VRAM↓)</td><td>BF16/FP32 폴백</td><td>언더플로우·FP32 유지 주의</td></tr>
+              <tr><th scope="row">Grad Accumulation</th><td>누적 후 <code>step()</code> (OOM 해결)</td><td>동일 수치 검증</td><td>시간 동일·BN 배치 기준</td></tr>
+              <tr><th scope="row">torch.profiler</th><td><code>CPU+CUDA</code> 병목 계측</td><td><code>CPU</code> 테이블 출력</td><td>오버헤드 있어 소수 스텝</td></tr>
+              <tr><th scope="row">DDP 분산학습</th><td><code>nccl</code> 멀티 GPU 확장</td><td><code>gloo</code> / 단일 프로세스</td><td>통신 병목·LR 스케일링</td></tr>
+              <tr><th scope="row">torch.compile</th><td>Inductor 그래프 융합 가속</td><td>예외 시 Eager 폴백</td><td>첫 컴파일·동적 shape 주의</td></tr>
             </tbody>
           </table>
         </div>`;
@@ -211,9 +211,9 @@
       const bot = card(el, { x: 100, y: 472, w: 1720, h: 420, pad: 24 });
       bot.innerHTML = `<div class="h4" style="margin-bottom:12px">초급자 눈높이 경량화 3대 기법 핵심 요약</div>
         <div class="mini-card-grid" style="grid-template-columns:repeat(3,1fr);margin-top:8px">
-          <div class="mini-card"><strong>✂️ 프루닝 (Pruning)</strong><span>크기가 작은 가중치나 채널을 0으로 만들거나 제거합니다. 적용 직후 떨어진 정확도는 <b>Recovery Fine-tuning</b>으로 복구합니다.</span></div>
-          <div class="mini-card"><strong>🎓 지식 증류 (Knowledge Distillation)</strong><span>큰 교사(Teacher) 모델의 부드러운 확률 분포(Temperature <code>T</code>)를 작은 학생(Student) 모델이 따라 배우게 합니다.</span></div>
-          <div class="mini-card"><strong>🔢 양자화 (Quantization)</strong><span>32비트 실수(FP32)를 8비트 정수(INT8)로 매핑해 <b>모델 크기를 약 1/4</b>로 줄이고 정수 연산으로 가속합니다.</span></div>
+          <div class="mini-card"><strong>✂️ 프루닝 (Pruning)</strong><span>작은 가중치 제거로 연산 절감 — 단, 정확도 하락은 Recovery FT로 복구합니다.</span></div>
+          <div class="mini-card"><strong>🎓 지식 증류 (Knowledge Distillation)</strong><span>큰 Teacher 확률(<code>T</code>)을 Student에 전이 — 단, <code>T</code>·<code>alpha</code> 튜닝이 필요합니다.</span></div>
+          <div class="mini-card"><strong>🔢 양자화 (Quantization)</strong><span>FP32→INT8로 용량 ~1/4 축소 — 단, 이상치 오차·엔진 호환성을 점검합니다.</span></div>
         </div>
         <div class="table-wrapper" style="margin-top:18px" tabindex="0" role="region" aria-label="양자화 수식 요약표">
           <table class="tbl tbl-sm">
@@ -271,11 +271,11 @@
               <tr><th scope="col" style="width:170px">전략</th><th scope="col">핵심 장점</th><th scope="col">초급자 주의사항</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">L1 Unstructured<br>Pruning</th><td>높은 희소성 확보가 쉽고 정확도 하락이 완만함</td><td>희소 커널 미지원 환경에서는 추론 가속이 제한적</td></tr>
-              <tr><th scope="row">L1 Structured<br>Pruning</th><td>채널/필터 자체를 축소해 실제 연산량(FLOPs) 감소</td><td>급격한 비율 적용 시 정확도 하락 → Recovery FT 필요</td></tr>
-              <tr><th scope="row">Knowledge<br>Distillation</th><td>작은 Student 구조로 높은 일반화 성능 유지</td><td>Temperature <code>T</code>와 <code>alpha</code> 가중치 균형 튜닝 필요</td></tr>
-              <tr><th scope="row">INT8 PTQ</th><td>재학습 없이 빠른 경량화 &amp; 모델 용량 약 1/4 축소</td><td>ARM64(<code>qnnpack</code>) / x86(<code>fbgemm</code>) 백엔드 호환 확인</td></tr>
-              <tr><th scope="row">Pruning<br>Recovery FT</th><td>프루닝 직후 손실된 정확도를 효과적으로 복구</td><td><code>prune.remove()</code>는 반드시 미세조정 종료 후 호출</td></tr>
+              <tr><th scope="row">L1 Unstructured<br>Pruning</th><td>희소성 확보 쉬움·정확도 하락 완만</td><td>희소 커널 미지원 시 실제 가속 제한</td></tr>
+              <tr><th scope="row">L1 Structured<br>Pruning</th><td>채널 자체 축소로 실제 FLOPs 감소</td><td>급격한 제거 시 하락 → Recovery FT 필요</td></tr>
+              <tr><th scope="row">Knowledge<br>Distillation</th><td>소형 Student 단독 학습 한계 극복</td><td>Teacher 비용 + <code>T</code>·<code>alpha</code> 튜닝 필요</td></tr>
+              <tr><th scope="row">INT8 PTQ</th><td>재학습 없이 용량 ~1/4·저지연 확보</td><td>이상치 오차(QAT 보완)·엔진 호환 확인</td></tr>
+              <tr><th scope="row">Pruning<br>Recovery FT</th><td>프루닝 직후 정확도 손실 효과 복구</td><td><code>prune.remove()</code>는 미세조정 이후 호출</td></tr>
             </tbody>
           </table>
         </div>`;

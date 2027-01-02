@@ -15,6 +15,12 @@ flowchart LR
     CH --> BM["benchmark_utils.py"]
 ```
 
+### 왜 `shared/` 공통 모듈을 분리했는가?
+
+- **사용 이유 & 실무 예시**: 전 챕터가 서로 다른 모델·타이머·저장 포맷을 쓰면 Before vs. After 비교가 무효화됩니다. 제조 외관 검사 표준 모델(`TinyDefectCNN`)과 동일 계측 유틸로 **공정한 A/B 벤치마크**를 보장합니다.
+- **이전 한계 → 해결점**: 스크립트마다 중복되던 CUDA 하드코딩, ARM/x86 양자화 엔진 불일치, MLflow `file://` 호환 오류, ONNX opset 차이를 `config.py`·`benchmark_utils.py` 한 곳에서 일괄 해결했습니다.
+- **남은 한계(주의)**: 경량 합성 모델 기준이므로 대형 ViT/LLM이나 실전 멀티 워커 GPU 클러스터에서는 `DataLoader` I/O 병목·메모리 대역폭·외부 S3/Postgres Tracking 서버를 별도 설계해야 합니다.
+
 ---
 
 ## 2. 모듈 구성

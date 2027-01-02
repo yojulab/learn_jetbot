@@ -25,12 +25,12 @@
             </tr>
           </thead>
           <tbody>
-            <tr><th scope="row">실험 결과 재현이 안 됨</th><td><code>set_seed()</code> + MLflow SQLite</td><td>Git 커밋 해시 · 라이브러리 버전 · 아티팩트 경로 동시 기록</td><td><a class="code-link-pill py" href="#ch01-concept">Ch.01</a></td></tr>
-            <tr><th scope="row">손실이 진동하거나 과적합</th><td>AdamW + Warmup Cosine + BN/Dropout</td><td>Train/Val 손실 갭 확인 후 Optuna TPE 탐색 적용</td><td><a class="code-link-pill py" href="#ch02-concept">Ch.02</a></td></tr>
-            <tr><th scope="row">GPU VRAM OOM · 학습 느림</th><td>AMP(FP16/BF16) + Grad Accum + Profiler</td><td>병목 구간 먼저 측정 후 DDP / <code>torch.compile</code> 적용</td><td><a class="code-link-pill py" href="#ch03-concept">Ch.03</a></td></tr>
-            <tr><th scope="row">엣지/CPU 배포 용량 초과</th><td>INT8 PTQ 또는 Pruning + Recovery FT</td><td>ARM64(<code>qnnpack</code>) / x86(<code>fbgemm</code>) 엔진 호환성 체크</td><td><a class="code-link-pill py" href="#ch04-concept">Ch.04</a></td></tr>
-            <tr><th scope="row">PyTorch 추론 지연시간 초과</th><td>ONNX Export + ONNX Runtime(EP 자동)</td><td><code>np.allclose()</code> 수치 오차 검증 후 p50/p95/FPS 비교</td><td><a class="code-link-pill py" href="#ch05-concept">Ch.05</a></td></tr>
-            <tr><th scope="row">실운영 품질 저하 · 트래픽 급증</th><td>FastAPI + 부하 테스트 + 드리프트 로깅</td><td><code>X-Inference-Ms</code> 헤더, 저신뢰도 샘플 JSONL 수집·알림</td><td><a class="code-link-pill py" href="#ch06-concept">Ch.06</a></td></tr>
+            <tr><th scope="row">실험 결과 재현이 안 됨</th><td><code>set_seed()</code> + MLflow SQLite</td><td>시드·Git 해시 누락 해결 (대규모 팀 병렬 쓰기엔 원격 DB 전환)</td><td><a class="code-link-pill py" href="#ch01-concept">Ch.01</a></td></tr>
+            <tr><th scope="row">수동 튜닝 비효율 · 과적합</th><td>AdamW + Cosine + Optuna TPE</td><td>Train/Val 갭 축소·자동 탐색 (탐색 예산·Pruning 제어 필수)</td><td><a class="code-link-pill py" href="#ch02-concept">Ch.02</a></td></tr>
+            <tr><th scope="row">FP32 VRAM OOM · 학습 느림</th><td>AMP + Grad Accum + Profiler</td><td>병목 계측 후 가속 (FP16 언더플로우·BN 마이크로 배치 주의)</td><td><a class="code-link-pill py" href="#ch03-concept">Ch.03</a></td></tr>
+            <tr><th scope="row">엣지/CPU 배포 용량 초과</th><td>INT8 PTQ · Pruning + Recovery FT</td><td>정확도 손실 복구·엔진 매칭 필수 (<code>qnnpack</code> / <code>fbgemm</code>)</td><td><a class="code-link-pill py" href="#ch04-concept">Ch.04</a></td></tr>
+            <tr><th scope="row">PyTorch 직접 서빙 지연 초과</th><td>ONNX Export + ORT(EP 자동)</td><td><code>np.allclose()</code> 검증 후 p50/p95 비교 (커스텀 연산자 주의)</td><td><a class="code-link-pill py" href="#ch05-concept">Ch.05</a></td></tr>
+            <tr><th scope="row">트래픽 급증 · 분포 이상</th><td>FastAPI + 부하 테스트 + 드리프트 로그</td><td><code>X-Inference-Ms</code> 계측·JSONL 적재 (자동 재학습 연계 필요)</td><td><a class="code-link-pill py" href="#ch06-concept">Ch.06</a></td></tr>
           </tbody>
         </table>
       </div>`;

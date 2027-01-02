@@ -83,6 +83,14 @@
       </div>
     </section>
     <section class="card">
+      <h2>왜 사용하는가 · 실무 예시 · 이전 한계와 부족한 점</h2>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Ch.02 사용 이유 및 한계 분석표">
+        <table><thead><tr><th scope="col">사용 이유 &amp; 분야·업무 예시</th><th scope="col">이전 한계 → 본 기법 해결점</th><th scope="col">부족한 점(한계) &amp; 보완 방향</th></tr></thead><tbody>
+          <tr><td>학습 수렴 가속 및 과적합 제어 — 제조 불량 분류·추천·CTR 예측 모델 자동 튜닝</td><td>수동 하이퍼파라미터 튜닝 비효율·발산·과적합 → AdamW·Cosine·BN/Dropout·Optuna TPE 자동 탐색</td><td>AdamW 상태 메모리 증가, 탐색 공간 확대 시 GPU 비용 급증(Pruning·예산 상한 필요)</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+    <section class="card">
       <h2>GitHub 코드 &amp; 노트북 바로가기</h2>
       <div class="links">
         <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch02_train_opt_regularization/L1_intro/01_optimizers_compare.ipynb" target="_blank" rel="noopener noreferrer">📓 01 Optimizers (.ipynb) ↗</a>

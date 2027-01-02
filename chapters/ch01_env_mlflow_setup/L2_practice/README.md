@@ -12,8 +12,10 @@ flowchart LR
 
 ## 1. 스크립트 목록
 
-| 파일 | 핵심 기능 | 실행 명령 |
+> **L2 단계 필요 이유 (L1 대비)**: 콘솔 출력만 보는 L1 점검은 CI·협업 이슈 공유에 한계가 있으므로, 환경 메타데이터를 JSON/Markdown 아티팩트로 자동 저장해 재현성 진단을 모듈화합니다.
+
+| 파일 | 핵심 기능 (사용 이유 · 한계와 보완) | 실행 명령 |
 | :--- | :--- | :--- |
-| [`env_diagnostics.py`](./env_diagnostics.py) | 전체 환경 메타데이터 JSON 및 요약 표 저장 | `python3 chapters/ch01_env_mlflow_setup/L2_practice/env_diagnostics.py --dry-run` |
+| [`env_diagnostics.py`](./env_diagnostics.py) | OS/CPU/GPU/MLflow/패키지 상태 JSON·요약 표 저장 — "내 PC만 안 됨" 원인 추적(단, 런타임 드라이버 충돌은 컨테이너 실측 필요) | `python3 chapters/ch01_env_mlflow_setup/L2_practice/env_diagnostics.py --dry-run` |
 
 상위 안내: [`../README.md`](../README.md)

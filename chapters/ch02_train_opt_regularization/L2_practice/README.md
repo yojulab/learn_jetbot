@@ -12,9 +12,11 @@ flowchart LR
 
 ## 1. 스크립트 목록
 
-| 파일 | 핵심 기능 | 실행 명령 |
+> **L2 단계 필요 이유 (L1 대비)**: L1의 단일 요소 비교만으로는 수동 조합 튜닝 비용이 크므로, Optuna 자동 탐색과 Train/Val 일반화 갭 정량 리포트로 실무 워크플로우를 구축합니다.
+
+| 파일 | 핵심 기능 (사용 이유 · 한계와 보완) | 실행 명령 |
 | :--- | :--- | :--- |
-| [`optuna_hpo_runner.py`](./optuna_hpo_runner.py) | Optuna + MLflow SQLite HPO (기본 3 trials, `--dry-run` 2 trials) | `python3 chapters/ch02_train_opt_regularization/L2_practice/optuna_hpo_runner.py --dry-run` |
-| [`generalization_report.py`](./generalization_report.py) | Baseline vs BN+Dropout+WD+LS 일반화 갭 보고서 | `python3 chapters/ch02_train_opt_regularization/L2_practice/generalization_report.py --dry-run` |
+| [`optuna_hpo_runner.py`](./optuna_hpo_runner.py) | Optuna + MLflow SQLite HPO(기본 3 trials, `--dry-run` 2 trials) — 수동 탐색 대체(단, 실무에선 탐색 예산·Pruning 설정 필요) | `python3 chapters/ch02_train_opt_regularization/L2_practice/optuna_hpo_runner.py --dry-run` |
+| [`generalization_report.py`](./generalization_report.py) | Baseline vs BN+Dropout+WD+LS 일반화 갭 보고서 — 과적합 정량 판정(단, 합성 데이터 외 실데이터 검증 필수) | `python3 chapters/ch02_train_opt_regularization/L2_practice/generalization_report.py --dry-run` |
 
 상위 안내: [`../README.md`](../README.md)

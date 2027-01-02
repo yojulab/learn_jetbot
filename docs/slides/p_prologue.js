@@ -125,10 +125,10 @@
             <tr><th scope="col" style="width:130px">원칙</th><th scope="col" style="width:320px">자주 하는 초급자 실수</th><th scope="col">안전한 해결 방법 (이 저장소 표준)</th><th scope="col" style="width:200px">적용 위치</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">원칙 1</th><td><code>device="cuda"</code> 고정으로 노트북 실행 실패</td><td><code>get_device("auto")</code> 및 <code>get_quant_engine()</code> 자동 매칭</td><td>Ch.01 ~ Ch.06</td></tr>
-            <tr><th scope="row">원칙 2</th><td><code>file://</code> MLflow 오류 · 시드 누락으로 재현 불가</td><td><code>sqlite:///...</code> URI와 <code>set_seed()</code>·Git 해시 태그 기록</td><td>Ch.01 · Ch.02</td></tr>
-            <tr><th scope="row">원칙 3</th><td>감이 아닌 추측으로 모델 압축·서버 튜닝</td><td>공통 <code>save_benchmark_report()</code>로 JSON/Markdown 비교표 생성</td><td>Ch.03 ~ Ch.05</td></tr>
-            <tr><th scope="row">원칙 4</th><td>ONNX 변환 후 출력 오차·드리프트 미점검</td><td><code>onnx.checker</code> + <code>np.allclose()</code> 통과 후 <code>/health</code>·드리프트 로깅</td><td>Ch.05 · Ch.06</td></tr>
+            <tr><th scope="row">원칙 1</th><td><code>device="cuda"</code> 고정 → 노트북·CI 중단</td><td><code>get_device("auto")</code> · <code>get_quant_engine()</code> 폴백 (단, GPU 실측 별도)</td><td>Ch.01 ~ Ch.06</td></tr>
+            <tr><th scope="row">원칙 2</th><td>시드·커밋 누락 → 수치 재현·감사 불가</td><td><code>sqlite:///</code> MLflow + <code>set_seed()</code>·Git SHA 태그 (운영엔 원격 DB)</td><td>Ch.01 · Ch.02</td></tr>
+            <tr><th scope="row">원칙 3</th><td>감 기반 튜닝 → 효과·회귀 판단 불명확</td><td><code>save_benchmark_report()</code>로 Before/After p95·크기·정확도 정량화</td><td>Ch.03 ~ Ch.05</td></tr>
+            <tr><th scope="row">원칙 4</th><td>변환 오차·분포 변화 방치 → 조용한 오판</td><td><code>np.allclose()</code> + <code>/health</code>·드리프트 로깅 (재학습 자동화 확장 필요)</td><td>Ch.05 · Ch.06</td></tr>
           </tbody>
         </table>
       </div>`;
@@ -179,11 +179,11 @@
               <tr><th scope="col" style="width:230px">파일 / 폴더</th><th scope="col">역할 (초급자 설명)</th><th scope="col" style="width:150px">GitHub</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">shared/config.py</th><td>CUDA/CPU 자동 선택, ARM/x86 양자화 엔진, MLflow SQLite URI 제공</td><td>${codeLinkPill('py', '열기', 'shared/config.py')}</td></tr>
-              <tr><th scope="row">shared/dummy_model.py</th><td>외부 대용량 데이터 없이도 즉시 실험하는 경량 CNN 모델과 입력 생성</td><td>${codeLinkPill('py', '열기', 'shared/dummy_model.py')}</td></tr>
-              <tr><th scope="row">shared/benchmark_utils.py</th><td>워밍업 후 지연시간(p50/p95)·FPS·용량·RSS 메모리 자동 리포팅</td><td>${codeLinkPill('py', '열기', 'shared/benchmark_utils.py')}</td></tr>
-              <tr><th scope="row">dockers/docker-compose.serving.yml</th><td>FastAPI ONNX 추론 서버를 컨테이너로 단독 기동하는 설정</td><td>${codeLinkPill('doc', '열기', 'dockers/docker-compose.serving.yml')}</td></tr>
-              <tr><th scope="row">dockers/README.md</th><td>CPU/GPU Dockerfile 선택법 및 빠른 실행 명령 정리</td><td>${codeLinkPill('doc', '가이드', 'dockers/README.md')}</td></tr>
+              <tr><th scope="row">shared/config.py</th><td>CUDA·양자화 엔진·SQLite URI 일원화로 환경 불일치 실패 해결 (대규모 팀엔 원격 DB)</td><td>${codeLinkPill('py', '열기', 'shared/config.py')}</td></tr>
+              <tr><th scope="row">shared/dummy_model.py</th><td>외부 데이터 다운로드 장애 없이 경량 CNN·합성 텐서로 공정한 A/B 비교 보장</td><td>${codeLinkPill('py', '열기', 'shared/dummy_model.py')}</td></tr>
+              <tr><th scope="row">shared/benchmark_utils.py</th><td>스크립트별 측정 편차 제거 — p50/p95·FPS·용량·RSS 동일 기준 자동 리포트</td><td>${codeLinkPill('py', '열기', 'shared/benchmark_utils.py')}</td></tr>
+              <tr><th scope="row">dockers/docker-compose.serving.yml</th><td>로컬·서버 패키지 충돌 해소 — FastAPI ONNX 추론 컨테이너 단독 기동</td><td>${codeLinkPill('doc', '열기', 'dockers/docker-compose.serving.yml')}</td></tr>
+              <tr><th scope="row">dockers/README.md</th><td>CPU/GPU Dockerfile 선택법 정리 (실운영엔 경량 멀티스테이지 이미지 권장)</td><td>${codeLinkPill('doc', '가이드', 'dockers/README.md')}</td></tr>
             </tbody>
           </table>
         </div>

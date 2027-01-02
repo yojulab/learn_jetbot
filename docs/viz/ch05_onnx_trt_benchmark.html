@@ -77,6 +77,14 @@
       </div>
     </section>
     <section class="card">
+      <h2>왜 사용하는가 · 실무 예시 · 이전 한계와 부족한 점</h2>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Ch.05 사용 이유 및 한계 분석표">
+        <table><thead><tr><th scope="col">사용 이유 &amp; 분야·업무 예시</th><th scope="col">이전 한계 → 본 기법 해결점</th><th scope="col">부족한 점(한계) &amp; 보완 방향</th></tr></thead><tbody>
+          <tr><td>프레임워크 독립 고속 추론 및 하드웨어 이식 — 제조 라인 PC·인텔 CPU/GPU·TensorRT 배포</td><td>PyTorch 직접 서빙 지연·Silent Accuracy Drop → ONNX 변환·<code>np.allclose</code> 검증·ORT EP 폴백·통합 지표</td><td>커스텀 연산자 변환 실패 가능, 오프라인 벤치마크는 네트워크·동시 부하 제외(Ch.06 보완)</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+    <section class="card">
       <h2>GitHub 코드 &amp; 노트북 바로가기</h2>
       <div class="links">
         <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch05_onnx_trt_benchmark/L1_intro/01_export_to_onnx.ipynb" target="_blank" rel="noopener noreferrer">📓 01 Export (.ipynb) ↗</a>

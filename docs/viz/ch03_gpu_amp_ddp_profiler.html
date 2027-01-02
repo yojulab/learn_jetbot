@@ -77,6 +77,14 @@
       </div>
     </section>
     <section class="card">
+      <h2>왜 사용하는가 · 실무 예시 · 이전 한계와 부족한 점</h2>
+      <div class="tbl-wrap" tabindex="0" role="region" aria-label="Ch.03 사용 이유 및 한계 분석표">
+        <table><thead><tr><th scope="col">사용 이유 &amp; 분야·업무 예시</th><th scope="col">이전 한계 → 본 기법 해결점</th><th scope="col">부족한 점(한계) &amp; 보완 방향</th></tr></thead><tbody>
+          <tr><td>제한 GPU에서 대용량 학습 가속 및 병목 진단 — 고해상도 의료/공장 영상·대형 백본 학습</td><td>FP32 VRAM 폭주(OOM)·계측 없는 튜닝 → Profiler 진단·AMP(FP16/BF16)·Grad Accum·DDP/compile</td><td>FP16 언더플로우(<code>GradScaler</code> 필수), BN은 마이크로 배치 기준, <code>compile</code> 첫 지연 주의</td></tr>
+        </tbody></table>
+      </div>
+    </section>
+    <section class="card">
       <h2>GitHub 코드 &amp; 노트북 바로가기</h2>
       <div class="links">
         <a class="pill" style="background:rgba(245,165,36,.18);color:#fde68a;border:1px solid rgba(251,191,36,.4)" href="https://github.com/yojulab/learn_optimization_mlops/blob/main/chapters/ch03_gpu_amp_ddp_profiler/L1_intro/01_amp_mixed_precision.ipynb" target="_blank" rel="noopener noreferrer">📓 01 AMP (.ipynb) ↗</a>

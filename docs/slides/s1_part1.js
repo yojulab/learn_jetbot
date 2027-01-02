@@ -74,10 +74,10 @@
               <tr><th scope="col" style="width:240px">항목</th><th scope="col">기존 방식의 한계</th><th scope="col">이 과정 권장 패턴</th><th scope="col" style="width:240px">확인 포인트</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">디바이스 선택</th><td><code>device="cuda"</code> 하드코딩 → CPU PC에서 실패</td><td><code>get_device("auto")</code> 자동 폴백</td><td>CUDA/CPU 동일 CLI 실행</td></tr>
-              <tr><th scope="row">양자화 백엔드</th><td>x86(<code>fbgemm</code>)/ARM(<code>qnnpack</code>) 불일치 오류</td><td><code>get_quant_engine()</code> CPU 아키텍처 자동 매칭</td><td>Mac M시리즈 · Linux 호환</td></tr>
-              <tr><th scope="row">MLflow 저장소</th><td><code>file://</code> 백엔드의 MLflow 3.x 호환성 이슈</td><td><code>sqlite:///...</code> URI + 명시적 <code>artifact_location</code></td><td>Run·Metric·Artifact 안정 저장</td></tr>
-              <tr><th scope="row">실험 재현성</th><td>시드·코드 버전 누락으로 수치 불일치</td><td><code>set_seed()</code> + <code>git rev-parse --short HEAD</code></td><td>동일 조건 재실행 검증</td></tr>
+              <tr><th scope="row">디바이스 선택</th><td><code>cuda</code> 고정 → CPU·CI 실행 실패</td><td><code>get_device("auto")</code> 자동 폴백</td><td>속도·VRAM은 GPU 실측 필요</td></tr>
+              <tr><th scope="row">양자화 백엔드</th><td>x86/ARM 불일치 → PTQ 오류</td><td><code>get_quant_engine()</code> 자동 매칭</td><td>Mac M시리즈 · Linux 호환</td></tr>
+              <tr><th scope="row">MLflow 저장소</th><td><code>file://</code> MLflow 3.x 호환 오류</td><td><code>sqlite:///</code> URI + <code>artifact_location</code></td><td>대규모 팀엔 원격 DB 권장</td></tr>
+              <tr><th scope="row">실험 재현성</th><td>시드·커밋 누락 → 결과 불일치</td><td><code>set_seed()</code> + Git short hash 태깅</td><td>결정론 옵션 시 속도 소폭 저하</td></tr>
             </tbody>
           </table>
         </div>`;
@@ -217,11 +217,11 @@
               <tr><th scope="col" style="width:210px">영역</th><th scope="col">대표 선택지</th><th scope="col">초급자 직관 (왜 필요한가?)</th><th scope="col" style="width:240px">기대 효과</th></tr>
             </thead>
             <tbody>
-              <tr><th scope="row">가중치 초기화</th><td>Xavier(Glorot), Kaiming(He)</td><td>출발점 분산이 너무 크거나 작으면 기울기가 폭주·소실됨</td><td>깊은 층 활성화 분산 보존</td></tr>
-              <tr><th scope="row">Optimizer</th><td>SGD+Momentum, AdaGrad, RMSProp, Adam, AdamW</td><td>가중치 감쇠를 분리한 AdamW가 현대 딥러닝의 기본값</td><td>손실 곡면 안정·빠른 수렴</td></tr>
-              <tr><th scope="row">LR Scheduler</th><td>StepLR, CosineAnnealing, Warmup+Cosine</td><td>초반엔 조심스럽게(Warmup), 후반엔 부드럽게(Cosine) 감속</td><td>발산 완화 · 최적점 안착</td></tr>
-              <tr><th scope="row">규제화 · BN</th><td>L2 Weight Decay, Dropout, BatchNorm, Label Smoothing</td><td>훈련 데이터만 외우는 과적합을 막고 학습 분포를 안정화</td><td>Train/Val 갭 축소</td></tr>
-              <tr><th scope="row">HPO</th><td>Optuna TPE Sampler + MLflow Nested Runs</td><td>사람의 감으로 찍던 하이퍼파라미터를 체계적으로 탐색</td><td>Before/After 자동 비교</td></tr>
+              <tr><th scope="row">가중치 초기화</th><td>Xavier, Kaiming(He)</td><td>임의 초기화 폭주·소실 → 분산 보존</td><td>활성화 변경 시 재매칭</td></tr>
+              <tr><th scope="row">Optimizer</th><td>SGD+Momentum, AdamW</td><td>L2 결합 왜곡·수동 튜닝 → 가중치 감쇠 분리</td><td>모멘트 상태 메모리 증가</td></tr>
+              <tr><th scope="row">LR Scheduler</th><td>StepLR, Warmup+Cosine</td><td>고정 LR 발산·정체 → 초반 보호·후반 감속</td><td>에폭 변경 시 재조정 필요</td></tr>
+              <tr><th scope="row">규제화 · BN</th><td>L2, Dropout, BN, LS</td><td>훈련 데이터 암기 → Train/Val 갭 축소</td><td>평가 시 <code>model.eval()</code> 필수</td></tr>
+              <tr><th scope="row">HPO</th><td>Optuna TPE + MLflow</td><td>감 기반 수동 탐색 → Nested Runs 자동 비교</td><td>공간 확대 시 GPU 비용 급증</td></tr>
             </tbody>
           </table>
         </div>`;
@@ -250,11 +250,11 @@
             <tr><th scope="col" style="width:220px">Optimizer</th><th scope="col" style="width:180px">학습률 민감도</th><th scope="col">특징 &amp; 작동 직관</th><th scope="col" style="width:260px">추천 사용 상황</th></tr>
           </thead>
           <tbody>
-            <tr><th scope="row">SGD + Momentum</th><td>높음</td><td>관성을 더해 진동을 줄임. 튜닝 시 최고 일반화 성능</td><td>대규모 CNN 정밀 학습</td></tr>
-            <tr><th scope="row">AdaGrad</th><td>낮음</td><td>누적 제곱 기울기로 자주 갱신된 가중치 보폭 축소</td><td>희소 피처(텍스트·추천)</td></tr>
-            <tr><th scope="row">RMSProp</th><td>중간</td><td>지수이동평균으로 보폭 소실 문제를 완화</td><td>RNN·비정상 손실 곡면</td></tr>
-            <tr><th scope="row">Adam</th><td>낮음</td><td>Momentum + RMSProp 결합으로 빠르게 초기 수렴</td><td>프로토타입·빠른 검증</td></tr>
-            <tr><th scope="row">AdamW</th><td>낮음</td><td>Weight Decay를 기울기 업데이트와 분리(Decoupled)</td><td><b>현대 CV/LLM 기본 권장</b></td></tr>
+            <tr><th scope="row">SGD + Momentum</th><td>높음</td><td>관성으로 진동 완화, 튜닝 시 최고 일반화 (단, 수렴 느림)</td><td>대규모 CNN 정밀 학습</td></tr>
+            <tr><th scope="row">AdaGrad</th><td>낮음</td><td>누적 제곱 기울기로 희소 피처 유리 (단, 후반 보폭 소실)</td><td>희소 피처(텍스트·추천)</td></tr>
+            <tr><th scope="row">RMSProp</th><td>중간</td><td>지수이동평균으로 보폭 소실 완화 (단, 하이퍼 민감)</td><td>RNN·비정상 손실 곡면</td></tr>
+            <tr><th scope="row">Adam</th><td>낮음</td><td>빠른 초기 수렴 해결 (한계: L2 결합 시 일반화 저하 가능)</td><td>프로토타입·빠른 검증</td></tr>
+            <tr><th scope="row">AdamW</th><td>낮음</td><td>Weight Decay 분리로 Adam 한계 해결 (한계: 메모리 증가)</td><td><b>현대 CV/LLM 기본 권장</b></td></tr>
           </tbody>
         </table>
       </div>`;

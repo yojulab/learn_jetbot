@@ -27,6 +27,17 @@ flowchart TD
     L2 --> L3["L3_advanced: .py 전용 (재현·복구·드리프트)"]
 ```
 
+### 기술 도입 이유 · 실무 분야 및 단계별 한계 극복 흐름
+
+| 챕터 | 사용 이유 및 적용 분야·업무 예시 | 이전 단계의 미해결 한계 | 본 챕터의 해결점 | 남은 한계 · 다음 연결 |
+| :--- | :--- | :--- | :--- | :--- |
+| **Ch.1** 환경·MLflow | GPU/CPU 혼재 개발 환경과 팀 단위 실험 이력 관리(제조 비전·금융 ML 모델 재현성 감사) | `cuda` 하드코딩 실패, `file://` MLflow 호환 오류, 시드·커밋 누락으로 수치 재현 불가 | `get_device("auto")`, `get_quant_engine()`, MLflow SQLite URI, `set_seed()`+Git SHA 태그 표준화 | 단일 SQLite는 대규모 팀 동시 쓰기에 한계 → Ch.2 학습 최적화·HPO 자동화로 연결 |
+| **Ch.2** Optimizer·Optuna | 학습 수렴 가속 및 과적합 제어(제조 불량 분류·추천·CTR 예측 모델 자동 튜닝) | 수동 하이퍼파라미터 튜닝 비효율, 학습률 발산, 깊은 망 기울기 폭주·소실, Train/Val 갭 확대 | AdamW·Warmup+Cosine·Xavier/Kaiming·BN/Dropout·Optuna TPE+MLflow Nested Runs 정량 비교 | 수렴 품질은 확보해도 FP32 연산·VRAM 병목 지속 → Ch.3 GPU 가속·프로파일링으로 연결 |
+| **Ch.3** AMP·프로파일러·DDP | 제한 GPU에서 대용량 배치 학습 및 병목 진단(고해상도 의료/공장 영상·대형 백본 학습) | FP32 메모리 폭주(OOM), 계측 없는 감 기반 튜닝, 단일 GPU 처리량 한계 | `torch.profiler` 병목 진단, AMP(FP16/BF16)+`GradScaler`, Grad Accumulation, DDP/`torch.compile` 템플릿 | 학습은 빨라져도 배포 모델 용량·지연 초과 → Ch.4 모델 경량화로 연결 |
+| **Ch.4** 프루닝·증류·양자화 | 엣지·모바일·저지연 서버 배포용 모델 압축(스마트 팩토리 카메라·CCTV·키오스크 추론) | FP32 대형 체크포인트의 저장 용량·메모리·지연시간 초과로 저사양 장비 배포 불가 | L1 프루닝(+Recovery FT), Teacher→Student 지식 증류, 대칭/비대칭 INT8 PTQ 및 용량·정확도 비교 | 프루닝/양자화 시 정확도 손실·희소 커널 한계·프레임워크 종속 → Ch.5 ONNX Runtime 가속으로 연결 |
+| **Ch.5** ONNX·벤치마크 | 프레임워크 독립 고속 추론 및 하드웨어 이식(제조 라인 PC·인텔 CPU/GPU·TensorRT 배포) | PyTorch 직접 추론 오버헤드, 변환 후 Silent Accuracy Drop, 평균 속도만 보는 착시 | `opset=17` 동적 배치 ONNX 변환, `onnx.checker`+`np.allclose`, ORT EP 폴백, F1+mAP+p50/p95 통합 리포트 | 파일 단위 벤치마크만으로는 동시 트래픽·운영 장애 대응 불가 → Ch.6 FastAPI·드리프트 서빙으로 연결 |
+| **Ch.6** FastAPI·드리프트 서빙 | 실시간 추론 API 운영 및 분포 이상 감지(스마트 공장 실시간 판정·고객 서비스 SLA 관리) | 로컬 스크립트 실행으로는 동시 요청 제어, 스키마 방어, 응답 지연 계측, 데이터 드리프트 탐지 불가 | Pydantic 검증, lifespan ONNX 서빙, `X-Inference-Ms`, `httpx` 부하 테스트, 저신뢰도 JSONL 로깅 | 드리프트 적재 이후 자동 재학습·알림·오토스케일링 파이프라인 연계 필요 (프로덕션 확장 과제) |
+
 ---
 
 ## 2. 표준 디렉터리 구조 및 허브 문서
